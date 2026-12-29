@@ -16,6 +16,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Set installer version
+        shell: pwsh
+        run: |
+          echo "VERSION_FILENAME=3_25_win11_${{ github.run_number }}" | Out-File -FilePath $env:GITHUB_ENV -Append
+
       - name: Add MSBuild to PATH
         uses: microsoft/setup-msbuild@v2
 
@@ -26,19 +31,14 @@ jobs:
       - name: Build Release x64
         run: msbuild CP_Main_10.sln /p:Configuration=Release /p:Platform=x64 /m
 
-      - name: Stage portable bundle
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path artifact\Themes | Out-Null
-          New-Item -ItemType Directory -Force -Path artifact\Addins | Out-Null
-          Copy-Item Release64\Ditto.exe artifact\
-          if (Test-Path Release64\ICU_Loader.dll) { Copy-Item Release64\ICU_Loader.dll artifact\ }
-          if (Test-Path Release64\Addins\DittoUtil.dll) { Copy-Item Release64\Addins\DittoUtil.dll artifact\Addins\ }
-          if (Test-Path Debug\Themes) { Copy-Item Debug\Themes\*.xml artifact\Themes\ }
+      - name: Build Installer
+        uses: Minionguyjpro/Inno-Setup-Action@v1.2.7
+        with:
+          path: DittoSetup\DittoSetup_10.iss
 
-      - name: Upload Ditto Win11 build
+      - name: Upload Ditto Win11 installer
         uses: actions/upload-artifact@v4
         with:
-          name: Ditto-Win11-x64
+          name: Ditto-Win11-Setup
           retention-days: 14
-          path: artifact\
+          path: DittoSetup\output\DittoSetup_${{ env.VERSION_FILENAME }}.exe

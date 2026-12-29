@@ -29,7 +29,7 @@
   - 滚动条升级为 3px 细胶囊滑块（悬停/拖动展开至 6px），支持动态上下边距对齐底栏。
   - 预览浮窗同步 Win11 圆角窗框、深色滚动条与主题配色，底部信息栏增加 1px 分隔线与矢量设置按钮，搜索高亮跟随主题强调色。
 - **GitHub Actions 云端编译 (`.github/workflows/build-win11.yml`)**
-  - 推送到 `feat/win11-ui` 或手动触发即可在 `windows-latest` 上编译 `Release x64`，并将 `Ditto.exe`、`ICU_Loader.dll`、`Addins\DittoUtil.dll` 与 `Themes\*.xml` 打包为产物 **`Ditto-Win11-x64`** 供直接下载。
+  - 推送到 `feat/win11-ui` 或手动触发即可在 `windows-latest` 上编译 `Release x64` 并通过 Inno Setup 打包为标准安装程序（含卸载程序、VC++/MFC 运行库、多语言及 Win11 主题文件），上传为产物 **`Ditto-Win11-Setup`** 供直接下载。
 
 > **使用提示**：可在 **选项 → 常规 / 快速粘贴 → 主题** 中选择 `Win11Light` 或 `Win11Dark`（默认跟随系统深浅色与强调色）；将标题栏位置设为 **顶部（Top）** 可获得最贴合 Windows 11 的观感。
 
