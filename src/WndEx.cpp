@@ -55,6 +55,7 @@ BEGIN_MESSAGE_MAP(CWndEx, CWnd)
 	ON_WM_NCHITTEST()
 	ON_WM_NCLBUTTONDOWN()
 	ON_WM_NCMOUSEMOVE()
+	ON_WM_NCMOUSELEAVE()
 	ON_WM_NCLBUTTONUP()
 	ON_WM_ERASEBKGND()
 	ON_WM_TIMER()
@@ -220,6 +221,12 @@ void CWndEx::OnNcMouseMove(UINT nHitTest, CPoint point)
 	}
 	
 	CWnd::OnNcMouseMove(nHitTest, point);
+}
+
+void CWndEx::OnNcMouseLeave()
+{
+	m_DittoWindow.DoNcMouseLeave(this);
+	CWnd::OnNcMouseLeave();
 }
 
 BOOL CWndEx::PreTranslateMessage(MSG* pMsg) 

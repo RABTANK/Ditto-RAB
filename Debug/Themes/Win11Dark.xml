@@ -1,0 +1,62 @@
+<Ditto_Theme_File Version="3" Author="Ditto" Notes="Windows 11 Fluent Dark">
+
+	<UseWin11Style>1</UseWin11Style>
+
+	<CaptionLeft>#202020</CaptionLeft>
+	<CaptionRight>#202020</CaptionRight>
+
+	<CaptionLeftTopMost>#202020</CaptionLeftTopMost>
+	<CaptionRightTopMost>#202020</CaptionRightTopMost>
+
+	<CaptionLeftNotConnected>#362A1B</CaptionLeftNotConnected>
+	<CaptionRightNotConnected>#362A1B</CaptionRightNotConnected>
+
+	<CaptionTextColor>#F3F3F3</CaptionTextColor>
+
+	<ListBoxOddRowsBG>#2B2B2B</ListBoxOddRowsBG>
+	<ListBoxEvenRowsBG>#272727</ListBoxEvenRowsBG>
+
+	<ListBoxOddRowsText>#F3F3F3</ListBoxOddRowsText>
+	<ListBoxEvenRowsText>#F3F3F3</ListBoxEvenRowsText>
+
+	<ListBoxSelectedBG>#333F4D</ListBoxSelectedBG>
+	<ListBoxSelectedNoFocusBG>#353535</ListBoxSelectedNoFocusBG>
+
+	<ListBoxSelectedText>#FFFFFF</ListBoxSelectedText>
+	<ListBoxSelectedNoFocusText>#E5E5E5</ListBoxSelectedNoFocusText>
+
+	<ListBoxHoverBG>#323232</ListBoxHoverBG>
+	<ListBoxCardBorder>#383838</ListBoxCardBorder>
+
+	<ClipPastedColor>#6CCB5F</ClipPastedColor>
+	<AccentColor>#60CDFF</AccentColor>
+	<SubtleTextColor>#B0B0B0</SubtleTextColor>
+	<DividerColor>#363636</DividerColor>
+
+	<Border>#3D3D3D</Border>
+	<BorderTopMost>#60CDFF</BorderTopMost>
+	<BorderNotConnected>#F59E0B</BorderNotConnected>
+
+	<GroupTreeBG>#202020</GroupTreeBG>
+	<GroupTreeText>#F3F3F3</GroupTreeText>
+
+	<CaptionSize>32</CaptionSize>
+	<CaptionFontSize>13</CaptionFontSize>
+
+	<DescriptionWindowBG>#242424</DescriptionWindowBG>
+	<DescriptionWindowText>#F3F3F3</DescriptionWindowText>
+
+	<MainWindowBG>#202020</MainWindowBG>
+
+	<SearchTextBoxBG>#2B2B2B</SearchTextBoxBG>
+	<SearchTextBoxBorder>#3D3D3D</SearchTextBoxBorder>
+	<SearchTextBoxFocusBG>#1F1F1F</SearchTextBoxFocusBG>
+	<SearchTextBoxFocusText>#FFFFFF</SearchTextBoxFocusText>
+	<SearchTextBoxFocusBorder>#60CDFF</SearchTextBoxFocusBorder>
+	<SearchTextHighlight>#60CDFF</SearchTextHighlight>
+
+	<ScrollBarThumb>#6F6F6F</ScrollBarThumb>
+	<ScrollBarThumbHover>#9E9E9E</ScrollBarThumbHover>
+	<ScrollBarTrack>#202020</ScrollBarTrack>
+
+</Ditto_Theme_File>

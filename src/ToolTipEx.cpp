@@ -5,6 +5,7 @@
 #include "Options.h"
 #include "ActionEnums.h"
 #include "HyperLink.h"
+#include "Win11Style.h"
 #include <Richedit.h>
 
 #ifdef _DEBUG
@@ -52,6 +53,7 @@ BEGIN_MESSAGE_MAP(CToolTipEx, CWnd)
 	ON_WM_NCCALCSIZE()
 	ON_WM_NCLBUTTONDOWN()
 	ON_WM_NCMOUSEMOVE()
+	ON_WM_NCMOUSELEAVE()
 	ON_WM_NCLBUTTONUP()
 	ON_WM_ERASEBKGND()
 	ON_COMMAND(ID_FIRST_REMEMBERWINDOWPOSITION, &CToolTipEx::OnRememberwindowposition)
@@ -119,6 +121,7 @@ BOOL CToolTipEx::Create(CWnd *pParentWnd)
 
     m_RichEdit.SetReadOnly();
     m_RichEdit.SetBackgroundColor(FALSE, CGetSetOptions::m_Theme.DescriptionWindowBG());
+    Win11Style::SetDarkScrollBarTheme(m_RichEdit.GetSafeHwnd(), CGetSetOptions::m_Theme.IsDark());
 
 	m_RichEdit.SetEventMask(m_RichEdit.GetEventMask() | ENM_SELCHANGE | ENM_LINK | ENM_MOUSEEVENTS | ENM_SCROLLEVENTS);
 	m_RichEdit.SetAutoURLDetect(TRUE);
@@ -127,24 +130,26 @@ BOOL CToolTipEx::Create(CWnd *pParentWnd)
 
 	m_optionsButton.Create(NULL, WS_CHILD | BS_OWNERDRAW | WS_TABSTOP, CRect(0, 0, 0, 0), this, 2);
 	m_optionsButton.LoadStdImageDPI(m_DittoWindow.m_dpi.GetDPI(), IDB_COG_16_16, IDB_COG_20_20, IDB_COG_24_24, cog_28, IDB_COG_32_32, _T("PNG"));
+	m_optionsButton.SetFluentGlyph(FluentGlyphType::Settings, true, CGetSetOptions::m_Theme.DescriptionWindowBG());
 	m_optionsButton.SetToolTipText(theApp.m_Language.GetString(_T("DescriptionOptionsTooltip"), _T("Description Options")));
 	m_optionsButton.ShowWindow(SW_SHOW);
 
 	m_clipDataStatic.Create(_T("some text"), WS_CHILD | WS_VISIBLE | SS_SIMPLE, CRect(0, 0, 0, 0), this, 3);
 	m_folderPathStatic.Create(_T("some text"), WS_CHILD | WS_VISIBLE | SS_SIMPLE, CRect(0, 0, 0, 0), this, 4);
 
-	m_clipDataFont.CreateFont(-m_DittoWindow.m_dpi.Scale(11), 0, 0, 0, 400, 0, 0, 0, DEFAULT_CHARSET, 3, 2, 1, 34, _T("Segoe UI"));
+	LPCTSTR preferredFont = Win11Style::GetPreferredFontName();
+	m_clipDataFont.CreateFont(-m_DittoWindow.m_dpi.Scale(11), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 3, 2, CLEARTYPE_QUALITY, 34, preferredFont);
 
-	m_Font.CreateFont(-m_DittoWindow.m_dpi.Scale(13), 0, 0, 0, 400, 0, 0, 0, DEFAULT_CHARSET, 3, 2, 1, 34, _T("Segoe UI"));
+	m_Font.CreateFont(-m_DittoWindow.m_dpi.Scale(13), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 3, 2, CLEARTYPE_QUALITY, 34, preferredFont);
 	m_fontHeight = -13;
 
 	m_clipDataStatic.SetFont(&m_clipDataFont);
 	m_clipDataStatic.SetBkColor(CGetSetOptions::m_Theme.DescriptionWindowBG());
-	m_clipDataStatic.SetTextColor(CGetSetOptions::m_Theme.DescriptionWindowText());
+	m_clipDataStatic.SetTextColor(CGetSetOptions::m_Theme.SubtleTextColor());
 
 	m_folderPathStatic.SetFont(&m_clipDataFont);
 	m_folderPathStatic.SetBkColor(CGetSetOptions::m_Theme.DescriptionWindowBG());
-	m_folderPathStatic.SetTextColor(CGetSetOptions::m_Theme.DescriptionWindowText());
+	m_folderPathStatic.SetTextColor(CGetSetOptions::m_Theme.SubtleTextColor());
 	
 	m_saveWindowLockout = false;
 
@@ -311,6 +316,18 @@ BOOL CToolTipEx::Show(CPoint point)
 			m_showingText = true;
 		}
 	}
+
+	// Sync live theme colors and Win11 DWM frame whenever preview is shown
+	m_DittoWindow.SetCaptionColors(CGetSetOptions::m_Theme.CaptionLeft(), CGetSetOptions::m_Theme.CaptionRight(), CGetSetOptions::m_Theme.Border());
+	m_DittoWindow.SetCaptionTextColor(CGetSetOptions::m_Theme.CaptionTextColor());
+	Win11Style::ApplyWindowFrame(m_hWnd, CGetSetOptions::m_Theme.IsDark(), CGetSetOptions::m_Theme.Border(), CGetSetOptions::m_Theme.UseWin11Style());
+	Win11Style::SetDarkScrollBarTheme(m_RichEdit.GetSafeHwnd(), CGetSetOptions::m_Theme.IsDark());
+	m_RichEdit.SetBackgroundColor(FALSE, CGetSetOptions::m_Theme.DescriptionWindowBG());
+	m_optionsButton.SetFluentGlyph(FluentGlyphType::Settings, true, CGetSetOptions::m_Theme.DescriptionWindowBG());
+	m_clipDataStatic.SetBkColor(CGetSetOptions::m_Theme.DescriptionWindowBG());
+	m_clipDataStatic.SetTextColor(CGetSetOptions::m_Theme.SubtleTextColor());
+	m_folderPathStatic.SetBkColor(CGetSetOptions::m_Theme.DescriptionWindowBG());
+	m_folderPathStatic.SetTextColor(CGetSetOptions::m_Theme.SubtleTextColor());
 
 	ShowWindow(SW_SHOWNA);
 	//this->Invalidate();
@@ -767,13 +784,13 @@ void CToolTipEx::MoveControls()
 	CRect cr;
 	GetClientRect(cr);
 
-	int bottom = m_DittoWindow.m_dpi.Scale(22);
+	int bottom = m_DittoWindow.m_dpi.Scale(28);
 	int optionsExtra = 0;
 
 	if (m_folderPath != _T(""))
 	{
-		bottom += m_DittoWindow.m_dpi.Scale(17);
-		optionsExtra += m_DittoWindow.m_dpi.Scale(10);
+		bottom += m_DittoWindow.m_dpi.Scale(18);
+		optionsExtra += m_DittoWindow.m_dpi.Scale(8);
 		m_folderPathStatic.ShowWindow(SW_SHOW);			
 	}
 	else
@@ -790,11 +807,13 @@ void CToolTipEx::MoveControls()
 		m_browser.MoveWindow(cr);
 	}
 
-	m_optionsButton.MoveWindow(cr.left, cr.bottom + m_DittoWindow.m_dpi.Scale(3) + optionsExtra, m_DittoWindow.m_dpi.Scale(17), m_DittoWindow.m_dpi.Scale(17));
+	int btnSize = m_DittoWindow.m_dpi.Scale(20);
+	m_optionsButton.MoveWindow(cr.left + m_DittoWindow.m_dpi.Scale(4), cr.bottom + m_DittoWindow.m_dpi.Scale(4) + optionsExtra, btnSize, btnSize);
 
-	m_clipDataStatic.MoveWindow(cr.left + m_DittoWindow.m_dpi.Scale(19), cr.bottom + m_DittoWindow.m_dpi.Scale(4), cr.Width() - cr.left + m_DittoWindow.m_dpi.Scale(19), m_DittoWindow.m_dpi.Scale(20));
-
-	m_folderPathStatic.MoveWindow(cr.left + m_DittoWindow.m_dpi.Scale(19), cr.bottom + m_DittoWindow.m_dpi.Scale(20), cr.Width() - cr.left + m_DittoWindow.m_dpi.Scale(19), m_DittoWindow.m_dpi.Scale(20));
+	int textLeft = cr.left + m_DittoWindow.m_dpi.Scale(28);
+	int textW = max(10, cr.Width() - m_DittoWindow.m_dpi.Scale(32));
+	m_clipDataStatic.MoveWindow(textLeft, cr.bottom + m_DittoWindow.m_dpi.Scale(7), textW, m_DittoWindow.m_dpi.Scale(16));
+	m_folderPathStatic.MoveWindow(textLeft, cr.bottom + m_DittoWindow.m_dpi.Scale(25), textW, m_DittoWindow.m_dpi.Scale(16));
 
 	this->Invalidate();
 
@@ -916,7 +935,7 @@ void CToolTipEx::HighlightSearchText()
 	cf.cbSize = sizeof(cf);
 	cf.dwMask = CFM_COLOR;
 	cf.dwEffects = CFE_BOLD | ~CFE_AUTOCOLOR;
-	cf.crTextColor = RGB(255, 0, 0);
+	cf.crTextColor = CGetSetOptions::m_Theme.SearchTextHighlight();
 
 	m_RichEdit.SetRedraw(0);
 	auto mask = m_RichEdit.GetEventMask();
@@ -1165,6 +1184,12 @@ void CToolTipEx::OnNcMouseMove(UINT nHitTest, CPoint point)
 	CWnd::OnNcMouseMove(nHitTest, point);
 }
 
+void CToolTipEx::OnNcMouseLeave()
+{
+	m_DittoWindow.DoNcMouseLeave(this);
+	CWnd::OnNcMouseLeave();
+}
+
 void CToolTipEx::OnOptions()
 {
 	POINT pp;
@@ -1308,16 +1333,22 @@ void CToolTipEx::OnPaint()
 
 	CRect rect;
 	GetClientRect(rect);
-	
-	CBrush  Brush, *pOldBrush;
-	Brush.CreateSolidBrush(CGetSetOptions::m_Theme.DescriptionWindowBG());
 
-	pOldBrush = dc.SelectObject(&Brush);
+	dc.FillSolidRect(&rect, CGetSetOptions::m_Theme.DescriptionWindowBG());
 
-	dc.FillRect(&rect, &Brush);
-
-	// Cleanup
-	dc.SelectObject(pOldBrush);
+	if (CGetSetOptions::m_Theme.UseWin11Style())
+	{
+		int footerH = m_DittoWindow.m_dpi.Scale(28);
+		if (m_folderPath != _T(""))
+		{
+			footerH += m_DittoWindow.m_dpi.Scale(18);
+		}
+		int dividerY = rect.bottom - footerH;
+		if (dividerY > 0 && dividerY < rect.bottom)
+		{
+			dc.FillSolidRect(rect.left, dividerY, rect.Width(), 1, CGetSetOptions::m_Theme.DividerColor());
+		}
+	}
 }
 
 void CToolTipEx::OnFirstHidedescriptionwindowonm()
@@ -1483,17 +1514,18 @@ LRESULT CToolTipEx::OnDpiChanged(WPARAM wParam, LPARAM lParam)
 
 	m_optionsButton.Reset();
 	m_optionsButton.LoadStdImageDPI(m_DittoWindow.m_dpi.GetDPI(), IDB_COG_16_16, IDB_COG_20_20, IDB_COG_24_24, cog_28, IDB_COG_32_32, _T("PNG"));
+	m_optionsButton.SetFluentGlyph(FluentGlyphType::Settings, true, CGetSetOptions::m_Theme.DescriptionWindowBG());
 
 	m_clipDataFont.DeleteObject();
-	m_clipDataFont.CreateFont(-m_DittoWindow.m_dpi.Scale(8), 0, 0, 0, 400, 0, 0, 0, DEFAULT_CHARSET, 3, 2, 1, 34, _T("Segoe UI"));
+	m_clipDataFont.CreateFont(-m_DittoWindow.m_dpi.Scale(11), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 3, 2, CLEARTYPE_QUALITY, 34, Win11Style::GetPreferredFontName());
 	
 	m_clipDataStatic.SetFont(&m_clipDataFont);
 	m_clipDataStatic.SetBkColor(CGetSetOptions::m_Theme.DescriptionWindowBG());
-	m_clipDataStatic.SetTextColor(RGB(80, 80, 80));
+	m_clipDataStatic.SetTextColor(CGetSetOptions::m_Theme.SubtleTextColor());
 
 	m_folderPathStatic.SetFont(&m_clipDataFont);
 	m_folderPathStatic.SetBkColor(CGetSetOptions::m_Theme.DescriptionWindowBG());
-	m_folderPathStatic.SetTextColor(RGB(80, 80, 80));
+	m_folderPathStatic.SetTextColor(CGetSetOptions::m_Theme.SubtleTextColor());
 
 	LOGFONT lf;
 	m_Font.GetLogFont(&lf);

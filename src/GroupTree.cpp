@@ -4,6 +4,7 @@
 #include "stdafx.h"
 #include "cp_main.h"
 #include "GroupTree.h"
+#include "Win11Style.h"
 #include "ActionEnums.h"
 
 #ifdef _DEBUG
@@ -177,6 +178,8 @@ void CGroupTree::FillTree()
 {	
 	this->SetBkColor(CGetSetOptions::m_Theme.GroupTreeBG());
 	this->SetTextColor(CGetSetOptions::m_Theme.GroupTreeText());
+	Win11Style::SetDarkScrollBarTheme(m_hWnd, CGetSetOptions::m_Theme.IsDark());
+	SetItemHeight(24);
 
 	DeleteAllItems();
 	m_bSendAllready = false;

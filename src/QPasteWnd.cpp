@@ -28,6 +28,7 @@
 #include <signal.h>
 #include "CreateQRCodeImage.h"
 #include "QRCodeViewer.h"
+#include "Win11Style.h"
 
 #ifdef _DEBUG
 #define new DEBUG_NEW
@@ -434,10 +435,12 @@ int CQPasteWnd::OnCreate(LPCREATESTRUCT lpCreateStruct)
 	}
 	m_lstHeader.SetDpiInfo(&m_DittoWindow.m_dpi);
 	m_lstHeader.ShowWindow(SW_SHOW);
+	Win11Style::SetDarkScrollBarTheme(m_lstHeader.GetSafeHwnd(), CGetSetOptions::m_Theme.IsDark());
 
 	// Create modern scrollbar overlay (vertical)
 	m_modernScrollBar.Create(this, &m_lstHeader, ScrollBarOrientation::Vertical);
 	m_modernScrollBar.SetDPI(&m_DittoWindow.m_dpi);
+	m_modernScrollBar.SetMargins(0, 44);
 	m_modernScrollBar.SetColors(
 		CGetSetOptions::m_Theme.ScrollBarTrack(),
 		CGetSetOptions::m_Theme.ScrollBarThumb(),
@@ -447,6 +450,7 @@ int CQPasteWnd::OnCreate(LPCREATESTRUCT lpCreateStruct)
 	// Create modern scrollbar overlay (horizontal)
 	m_modernScrollBarHorz.Create(this, &m_lstHeader, ScrollBarOrientation::Horizontal);
 	m_modernScrollBarHorz.SetDPI(&m_DittoWindow.m_dpi);
+	m_modernScrollBarHorz.SetMargins(0, 44);
 	m_modernScrollBarHorz.SetColors(
 		CGetSetOptions::m_Theme.ScrollBarTrack(),
 		CGetSetOptions::m_Theme.ScrollBarThumb(),
@@ -459,21 +463,24 @@ int CQPasteWnd::OnCreate(LPCREATESTRUCT lpCreateStruct)
 	m_GroupTree.SetNotificationWndEx(m_hWnd);
 	m_GroupTree.ShowWindow(SW_HIDE);
 	m_GroupTree.m_showRightClickMenu = true;
+	Win11Style::SetDarkScrollBarTheme(m_GroupTree.GetSafeHwnd(), CGetSetOptions::m_Theme.IsDark());
 
 	m_ShowGroupsFolderBottom.Create(NULL, WS_CHILD | BS_OWNERDRAW | WS_TABSTOP, CRect(0, 0, 0, 0), this, ID_SHOW_GROUPS_BOTTOM);
-	//m_ShowGroupsFolderBottom.LoadBitmaps(IDB_CLOSED_FOLDER, IDB_CLOSED_FOLDER_PRESSED, IDB_CLOSED_FOLDER_FOCUSED);
 	m_ShowGroupsFolderBottom.LoadStdImageDPI(m_DittoWindow.m_dpi.GetDPI(), open_folder_24, open_folder_30, open_folder_36, open_folder_42, open_folder_48, _T("PNG"), open_folder_54, open_folder_60, open_folder_66, open_folder_72, open_folder_78, open_folder_84);
+	m_ShowGroupsFolderBottom.SetFluentGlyph(FluentGlyphType::Folder);
 	m_ShowGroupsFolderBottom.ShowWindow(SW_SHOW);
 	m_ShowGroupsFolderBottom.SetToolTipText(theApp.m_Language.GetString(_T("GroupsTooltip"), _T("Groups")));
 	m_ShowGroupsFolderBottom.ModifyStyle(WS_TABSTOP, 0);
 
 	m_BackButton.Create(NULL, WS_CHILD | BS_OWNERDRAW | WS_TABSTOP, CRect(0, 0, 0, 0), this, ID_BACK_BUTTON);
 	m_BackButton.LoadStdImageDPI(m_DittoWindow.m_dpi.GetDPI(), return_16, return_20, return_24, return_28, return_32, _T("PNG"));
+	m_BackButton.SetFluentGlyph(FluentGlyphType::Back);
 	m_BackButton.ModifyStyle(WS_TABSTOP, 0);
 	m_BackButton.ShowWindow(SW_SHOW);
 
 	m_systemMenu.Create(NULL, WS_CHILD | BS_OWNERDRAW | WS_TABSTOP, CRect(0, 0, 0, 0), this, ID_SYSTEM_BUTTON);
 	m_systemMenu.LoadStdImageDPI(m_DittoWindow.m_dpi.GetDPI(), system_menu_2_24, system_menu_2_30, system_menu_2_36, system_menu_2_42, system_menu_2_48, _T("PNG"), system_menu_54, system_menu_60, system_menu_66, system_menu_72, system_menu_78, system_menu_84);
+	m_systemMenu.SetFluentGlyph(FluentGlyphType::MoreHorizontal);
 	m_systemMenu.ModifyStyle(WS_TABSTOP, 0);
 	m_systemMenu.ShowWindow(SW_SHOW);
 
@@ -507,8 +514,8 @@ int CQPasteWnd::OnCreate(LPCREATESTRUCT lpCreateStruct)
 	}
 
 	m_alwaysOnToWarningStatic.Create(onTopMsg, WS_CHILD | SS_CENTERIMAGE | SS_NOTIFY, CRect(0, 0, 0, 0), this, ON_TOP_WARNING);
-	m_alwaysOnToWarningStatic.SetBkColor(COLORREF(RGB(255, 255, 0)));
-	m_alwaysOnToWarningStatic.SetTextColor(COLORREF(RGB(0, 0, 255)));
+	m_alwaysOnToWarningStatic.SetBkColor(CGetSetOptions::m_Theme.CaptionLeftNotConnected());
+	m_alwaysOnToWarningStatic.SetTextColor(CGetSetOptions::m_Theme.CaptionTextColor());
 	m_alwaysOnToWarningStatic.SetToggleCursor(true);
 	m_alwaysOnToWarningStatic.SetFont(&m_groupFont);
 
@@ -671,18 +678,18 @@ void CQPasteWnd::MoveControls()
 	int cx = crRect.Width();
 	int cy = crRect.Height();
 
-	//Hide the two pixels of space at the top, not sure where this is coming from
-	int topOfListBox = 0;
+	//Clean top padding when inside a group breadcrumb bar
+	int topOfListBox = m_DittoWindow.m_dpi.Scale(4);
 
 	if (theApp.m_GroupID > 0 && m_bShowStarredClips == false)
 	{
 		m_stGroup.ShowWindow(SW_SHOW);
 		m_BackButton.ShowWindow(SW_SHOW);
 
-		m_BackButton.MoveWindow(m_DittoWindow.m_dpi.Scale(2), m_DittoWindow.m_dpi.Scale(2), m_DittoWindow.m_dpi.Scale(16), m_DittoWindow.m_dpi.Scale(16));
-		m_stGroup.MoveWindow(m_DittoWindow.m_dpi.Scale(24), m_DittoWindow.m_dpi.Scale(2), cx - m_DittoWindow.m_dpi.Scale(20), m_DittoWindow.m_dpi.Scale(16));
+		m_BackButton.MoveWindow(m_DittoWindow.m_dpi.Scale(6), m_DittoWindow.m_dpi.Scale(3), m_DittoWindow.m_dpi.Scale(22), m_DittoWindow.m_dpi.Scale(22));
+		m_stGroup.MoveWindow(m_DittoWindow.m_dpi.Scale(34), m_DittoWindow.m_dpi.Scale(6), cx - m_DittoWindow.m_dpi.Scale(42), m_DittoWindow.m_dpi.Scale(18));
 
-		topOfListBox = m_DittoWindow.m_dpi.Scale(20);
+		topOfListBox = m_DittoWindow.m_dpi.Scale(30);
 	}
 	else
 	{
@@ -690,7 +697,9 @@ void CQPasteWnd::MoveControls()
 		m_stGroup.ShowWindow(SW_HIDE);
 	}
 
-	int searchRowStart = 33;
+	int searchRowStart = 44;
+	m_modernScrollBar.SetMargins(0, searchRowStart);
+	m_modernScrollBarHorz.SetMargins(0, searchRowStart);
 
 	/*if(CGetSetOptions::m_bShowPersistent)
 	{
@@ -766,11 +775,20 @@ void CQPasteWnd::MoveControls()
 			m_modernScrollBarHorz.Hide(false);
 		}
 	}
-	m_search.MoveWindow(m_DittoWindow.m_dpi.Scale(34), cy - m_DittoWindow.m_dpi.Scale(searchRowStart - 5), cx - m_DittoWindow.m_dpi.Scale(70), m_DittoWindow.m_dpi.Scale(25));
+	int barHeight = m_DittoWindow.m_dpi.Scale(searchRowStart);
+	int barTop = cy - barHeight;
+	int btnSize = m_DittoWindow.m_dpi.Scale(28);
+	int btnTop = barTop + (barHeight - btnSize) / 2;
+	int searchHeight = m_DittoWindow.m_dpi.Scale(30);
+	int searchTop = barTop + (barHeight - searchHeight) / 2;
+	int sidePad = m_DittoWindow.m_dpi.Scale(6);
+	int gap = m_DittoWindow.m_dpi.Scale(6);
 
-	m_systemMenu.MoveWindow(cx - m_DittoWindow.m_dpi.Scale(30), cy - m_DittoWindow.m_dpi.Scale(28), m_DittoWindow.m_dpi.Scale(24), m_DittoWindow.m_dpi.Scale(24));
-
-	m_ShowGroupsFolderBottom.MoveWindow(m_DittoWindow.m_dpi.Scale(4), cy - m_DittoWindow.m_dpi.Scale(28), m_DittoWindow.m_dpi.Scale(24), m_DittoWindow.m_dpi.Scale(24));
+	m_ShowGroupsFolderBottom.MoveWindow(sidePad, btnTop, btnSize, btnSize);
+	m_systemMenu.MoveWindow(cx - sidePad - btnSize, btnTop, btnSize, btnSize);
+	int searchLeft = sidePad + btnSize + gap;
+	int searchRight = cx - sidePad - btnSize - gap;
+	m_search.MoveWindow(searchLeft, searchTop, max(40, searchRight - searchLeft), searchHeight);
 
 	/*if (CGetSetOptions::m_bShowPersistent &&
 		CGetSetOptions::m_bShowAlwaysOnTopWarning)
@@ -2208,23 +2226,26 @@ void CQPasteWnd::UpdateFont()
 	LOGFONT lf;
 	CGetSetOptions::GetFont(lf);
 	lf.lfHeight = m_DittoWindow.m_dpi.Scale(lf.lfHeight);
+	lf.lfQuality = CLEARTYPE_QUALITY;
 	m_lstHeader.SetLogFont(lf);
 
+	LPCTSTR preferredFont = Win11Style::GetPreferredFontName();
+
 	m_SearchFont.DeleteObject();
-	m_SearchFont.CreateFont(-m_DittoWindow.m_dpi.Scale(15), 0, 0, 0, 400, 0, 0, 0, DEFAULT_CHARSET, 3, 2, 1, 34, _T("Segoe UI"));
+	m_SearchFont.CreateFont(-m_DittoWindow.m_dpi.Scale(14), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 3, 2, CLEARTYPE_QUALITY, 34, preferredFont);
 	m_search.SetFont(&m_SearchFont);
 	m_search.SetPromptFont(m_SearchFont);
 
 	m_GroupTree.SetFont(&m_SearchFont);
 
 	m_groupFont.DeleteObject();
-	m_groupFont.CreateFont(-m_DittoWindow.m_dpi.Scale(12), 0, 0, 0, 400, 0, 1, 0, DEFAULT_CHARSET, 3, 2, 1, 34, _T("Segoe UI"));
+	m_groupFont.CreateFont(-m_DittoWindow.m_dpi.Scale(12), 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, DEFAULT_CHARSET, 3, 2, CLEARTYPE_QUALITY, 34, preferredFont);
 	m_stGroup.SetFont(&m_groupFont);
 	m_stGroup.SetBkColor(CGetSetOptions::m_Theme.MainWindowBG());
-	m_stGroup.SetTextColor(CGetSetOptions::m_Theme.ListBoxEvenRowsText());
+	m_stGroup.SetTextColor(CGetSetOptions::m_Theme.SubtleTextColor());
 
 	m_noSearchResultsStatic.SetBkColor(CGetSetOptions::m_Theme.MainWindowBG());
-	m_noSearchResultsStatic.SetTextColor(CGetSetOptions::m_Theme.ListBoxEvenRowsText());
+	m_noSearchResultsStatic.SetTextColor(CGetSetOptions::m_Theme.SubtleTextColor());
 	m_noSearchResultsStatic.SetFont(&m_SearchFont);
 
 	m_lstHeader.CreateSmallFont();
@@ -6730,16 +6751,24 @@ BOOL CQPasteWnd::OnEraseBkgnd(CDC* pDC)
 {
 	CRect rect;
 	GetClientRect(&rect);
-	CBrush myBrush(CGetSetOptions::m_Theme.MainWindowBG());    // dialog background color
-	CBrush* pOld = pDC->SelectObject(&myBrush);
-	BOOL bRes = pDC->PatBlt(0, 0, rect.Width(), rect.Height(), PATCOPY);
-	pDC->SelectObject(pOld);    // restore old brush
-	return bRes;                       // CDialog::OnEraseBkgnd(pDC);
+	pDC->FillSolidRect(&rect, CGetSetOptions::m_Theme.MainWindowBG());
 
-	//return TRUE;
-	// TODO: Add your message handler code here and/or call default
+	if (CGetSetOptions::m_Theme.UseWin11Style())
+	{
+		COLORREF dividerColor = CGetSetOptions::m_Theme.DividerColor();
+		int searchBarTop = rect.bottom - m_DittoWindow.m_dpi.Scale(44);
+		if (searchBarTop > 0 && searchBarTop < rect.bottom)
+		{
+			pDC->FillSolidRect(rect.left, searchBarTop, rect.Width(), 1, dividerColor);
+		}
+		if (theApp.m_GroupID > 0 && m_bShowStarredClips == false)
+		{
+			int groupBarBottom = m_DittoWindow.m_dpi.Scale(28);
+			pDC->FillSolidRect(rect.left, groupBarBottom, rect.Width(), 1, dividerColor);
+		}
+	}
 
-	//return CWndEx::OnEraseBkgnd(pDC);
+	return TRUE;
 }
 
 void CQPasteWnd::OnQuickoptionsShowintaskbar()
@@ -7585,12 +7614,15 @@ LRESULT CQPasteWnd::OnDpiChanged(WPARAM wParam, LPARAM lParam)
 
 	m_systemMenu.Reset();
 	m_systemMenu.LoadStdImageDPI(m_DittoWindow.m_dpi.GetDPI(), system_menu_2_24, system_menu_2_30, system_menu_2_36, system_menu_2_42, system_menu_2_48, _T("PNG"), system_menu_54, system_menu_60, system_menu_66, system_menu_72, system_menu_78, system_menu_84);
+	m_systemMenu.SetFluentGlyph(FluentGlyphType::MoreHorizontal);
 
 	m_BackButton.Reset();
 	m_BackButton.LoadStdImageDPI(m_DittoWindow.m_dpi.GetDPI(), return_16, return_20, return_24, return_28, return_32, _T("PNG"));
+	m_BackButton.SetFluentGlyph(FluentGlyphType::Back);
 
 	m_ShowGroupsFolderBottom.Reset();
 	m_ShowGroupsFolderBottom.LoadStdImageDPI(m_DittoWindow.m_dpi.GetDPI(), open_folder_24, open_folder_30, open_folder_36, open_folder_42, open_folder_48, _T("PNG"), open_folder_54, open_folder_60, open_folder_66, open_folder_72, open_folder_78, open_folder_84);
+	m_ShowGroupsFolderBottom.SetFluentGlyph(FluentGlyphType::Folder);
 
 	m_search.OnDpiChanged();
 	m_lstHeader.OnDpiChanged();
@@ -8121,10 +8153,25 @@ void CQPasteWnd::RefreshScrollBarColors()
 
 void CQPasteWnd::RefreshThemeColors()
 {
-	// Refresh caption bar colors
+	// Refresh caption bar colors & DWM window frame (rounded corners, dark mode, border)
 	SetCaptionColorActive(CGetSetOptions::m_bShowPersistent, theApp.GetConnectCV());
 	SetCaptionOn(CGetSetOptions::GetCaptionPos(), true, CGetSetOptions::m_Theme.GetCaptionSize(), CGetSetOptions::m_Theme.GetCaptionFontSize());
-	
+	Win11Style::ApplyWindowFrame(m_hWnd, CGetSetOptions::m_Theme.IsDark(), m_DittoWindow.m_border, CGetSetOptions::m_Theme.UseWin11Style());
+	Win11Style::SetDarkScrollBarTheme(m_lstHeader.GetSafeHwnd(), CGetSetOptions::m_Theme.IsDark());
+	Win11Style::SetDarkScrollBarTheme(m_GroupTree.GetSafeHwnd(), CGetSetOptions::m_Theme.IsDark());
+
+	// Refresh child control theme colors
+	m_stGroup.SetBkColor(CGetSetOptions::m_Theme.MainWindowBG());
+	m_stGroup.SetTextColor(CGetSetOptions::m_Theme.SubtleTextColor());
+	m_noSearchResultsStatic.SetBkColor(CGetSetOptions::m_Theme.MainWindowBG());
+	m_noSearchResultsStatic.SetTextColor(CGetSetOptions::m_Theme.SubtleTextColor());
+	m_alwaysOnToWarningStatic.SetBkColor(CGetSetOptions::m_Theme.CaptionLeftNotConnected());
+	m_alwaysOnToWarningStatic.SetTextColor(CGetSetOptions::m_Theme.CaptionTextColor());
+
+	m_ShowGroupsFolderBottom.RefreshTheme();
+	m_BackButton.RefreshTheme();
+	m_systemMenu.RefreshTheme();
+
 	// Refresh scrollbar colors
 	RefreshScrollBarColors();
 	

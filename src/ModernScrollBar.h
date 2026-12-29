@@ -34,6 +34,9 @@ public:
 	
 	// Set scrollbar width/height (depending on orientation)
 	void SetWidth(int width) { m_scrollBarWidth = width; }
+
+	// Set top/bottom inset margins relative to parent client area (in unscaled pixels)
+	void SetMargins(int topMargin, int bottomMargin) { m_topMargin = topMargin; m_bottomMargin = bottomMargin; }
 	
 	// Show/hide with fade animation
 	void Show(bool animate = true);
@@ -85,6 +88,8 @@ private:
 	int m_scrollBarHoverWidth;
 	int m_cornerRadius;
 	int m_minThumbSize;  // Min thumb width or height depending on orientation
+	int m_topMargin;
+	int m_bottomMargin;
 	
 	// State
 	bool m_isMouseOver;

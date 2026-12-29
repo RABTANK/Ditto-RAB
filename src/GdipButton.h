@@ -26,6 +26,8 @@
 
 #pragma once
 
+#include "Win11Style.h"
+
 // GdipButton.h : header file
 //
 
@@ -73,6 +75,11 @@ public:
 	void DeleteToolTip();
 
 	void Reset();
+
+	// Windows 11 Fluent vector glyph mode (theme-aware, DPI-independent)
+	void SetFluentGlyph(FluentGlyphType glyph, bool useCustomBk = false, COLORREF bkColor = 0);
+	void SetFluentColors(COLORREF bkColor, COLORREF iconColor, COLORREF hoverBgColor);
+	void RefreshTheme();
 
 
 protected:
@@ -128,4 +135,11 @@ private:
 
 	CDC*	m_pCurBtn;		// current pointer to one of the above
 
+	FluentGlyphType m_fluentGlyph;
+	bool m_useFluentGlyph;
+	bool m_useCustomBk;
+	COLORREF m_customBkColor;
+	COLORREF m_customIconColor;
+	COLORREF m_customHoverBgColor;
+	bool m_useCustomColors;
 };

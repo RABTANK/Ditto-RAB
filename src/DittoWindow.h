@@ -27,7 +27,8 @@ public:
 	UINT DoNcHitTest(CWnd *pWnd, CPoint point);
 	long DoNcLButtonUp(CWnd *pWnd, UINT nHitTest, CPoint point);
 	int DoNcLButtonDown(CWnd *pWnd, UINT nHitTest, CPoint point);
-	void DoNcMouseMove(CWnd *pWnd, UINT nHitTest, CPoint point) ;
+	void DoNcMouseMove(CWnd *pWnd, UINT nHitTest, CPoint point);
+	void DoNcMouseLeave(CWnd *pWnd);
 	bool DoPreTranslateMessage(MSG* pMsg);
 	void SetCaptionOn(CWnd *pWnd, int nPos, bool bOnstartup, int captionSize, int captionFontSize);
 	bool SetCaptionColors(COLORREF left, COLORREF right, COLORREF border);
@@ -62,6 +63,7 @@ public:
 	bool m_bMouseOverMinimize;
 	bool m_bMouseDownOnMaximize;
 	bool m_bMouseOverMaximize;
+	bool m_bTrackingNcLeave;
 
 	COLORREF m_CaptionColorLeft;
 	COLORREF m_CaptionColorRight;

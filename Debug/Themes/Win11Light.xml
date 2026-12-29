@@ -1,0 +1,62 @@
+<Ditto_Theme_File Version="3" Author="Ditto" Notes="Windows 11 Fluent Light">
+
+	<UseWin11Style>1</UseWin11Style>
+
+	<CaptionLeft>#F3F3F3</CaptionLeft>
+	<CaptionRight>#F3F3F3</CaptionRight>
+
+	<CaptionLeftTopMost>#F3F3F3</CaptionLeftTopMost>
+	<CaptionRightTopMost>#F3F3F3</CaptionRightTopMost>
+
+	<CaptionLeftNotConnected>#FDF3E7</CaptionLeftNotConnected>
+	<CaptionRightNotConnected>#FDF3E7</CaptionRightNotConnected>
+
+	<CaptionTextColor>#1A1A1A</CaptionTextColor>
+
+	<ListBoxOddRowsBG>#FFFFFF</ListBoxOddRowsBG>
+	<ListBoxEvenRowsBG>#FCFCFC</ListBoxEvenRowsBG>
+
+	<ListBoxOddRowsText>#1A1A1A</ListBoxOddRowsText>
+	<ListBoxEvenRowsText>#1A1A1A</ListBoxEvenRowsText>
+
+	<ListBoxSelectedBG>#E8F1FA</ListBoxSelectedBG>
+	<ListBoxSelectedNoFocusBG>#EAEAEA</ListBoxSelectedNoFocusBG>
+
+	<ListBoxSelectedText>#1A1A1A</ListBoxSelectedText>
+	<ListBoxSelectedNoFocusText>#1A1A1A</ListBoxSelectedNoFocusText>
+
+	<ListBoxHoverBG>#F0F0F0</ListBoxHoverBG>
+	<ListBoxCardBorder>#E5E5E5</ListBoxCardBorder>
+
+	<ClipPastedColor>#0F7B0F</ClipPastedColor>
+	<AccentColor>#0067C0</AccentColor>
+	<SubtleTextColor>#616161</SubtleTextColor>
+	<DividerColor>#E5E5E5</DividerColor>
+
+	<Border>#D6D6D6</Border>
+	<BorderTopMost>#0067C0</BorderTopMost>
+	<BorderNotConnected>#D97706</BorderNotConnected>
+
+	<GroupTreeBG>#F3F3F3</GroupTreeBG>
+	<GroupTreeText>#1A1A1A</GroupTreeText>
+
+	<CaptionSize>32</CaptionSize>
+	<CaptionFontSize>13</CaptionFontSize>
+
+	<DescriptionWindowBG>#F9F9F9</DescriptionWindowBG>
+	<DescriptionWindowText>#1A1A1A</DescriptionWindowText>
+
+	<MainWindowBG>#F3F3F3</MainWindowBG>
+
+	<SearchTextBoxBG>#FFFFFF</SearchTextBoxBG>
+	<SearchTextBoxBorder>#DCDCDC</SearchTextBoxBorder>
+	<SearchTextBoxFocusBG>#FFFFFF</SearchTextBoxFocusBG>
+	<SearchTextBoxFocusText>#1A1A1A</SearchTextBoxFocusText>
+	<SearchTextBoxFocusBorder>#0067C0</SearchTextBoxFocusBorder>
+	<SearchTextHighlight>#0067C0</SearchTextHighlight>
+
+	<ScrollBarThumb>#8A8A8A</ScrollBarThumb>
+	<ScrollBarThumbHover>#666666</ScrollBarThumbHover>
+	<ScrollBarTrack>#F3F3F3</ScrollBarTrack>
+
+</Ditto_Theme_File>

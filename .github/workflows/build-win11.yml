@@ -1,0 +1,44 @@
+name: Build Win11 UI
+
+on:
+  push:
+    branches:
+      - feat/win11-ui
+  workflow_dispatch:
+
+env:
+  SOLUTION_FILE_PATH: CP_Main_10.sln
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Add MSBuild to PATH
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Restore NuGet packages
+        working-directory: ${{ env.GITHUB_WORKSPACE }}
+        run: nuget restore ${{ env.SOLUTION_FILE_PATH }}
+
+      - name: Build Release x64
+        run: msbuild CP_Main_10.sln /p:Configuration=Release /p:Platform=x64 /m
+
+      - name: Stage portable bundle
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path artifact\Themes | Out-Null
+          New-Item -ItemType Directory -Force -Path artifact\Addins | Out-Null
+          Copy-Item Release64\Ditto.exe artifact\
+          if (Test-Path Release64\ICU_Loader.dll) { Copy-Item Release64\ICU_Loader.dll artifact\ }
+          if (Test-Path Release64\Addins\DittoUtil.dll) { Copy-Item Release64\Addins\DittoUtil.dll artifact\Addins\ }
+          if (Test-Path Debug\Themes) { Copy-Item Debug\Themes\*.xml artifact\Themes\ }
+
+      - name: Upload Ditto Win11 build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ditto-Win11-x64
+          retention-days: 14
+          path: artifact\

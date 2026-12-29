@@ -2,13 +2,15 @@
 #include ".\dittowindow.h"
 #include "CP_Main.h"
 #include "Options.h"
+#include "Win11Style.h"
 #include <ShellScalingAPI.h>
 
 CDittoWindow::CDittoWindow(void)
 {
-	m_captionBorderWidth = m_dpi.Scale(25);
+	m_captionBorderWidth = m_dpi.Scale(32);
+	m_captionFontSize = 13;
 
-	m_borderSize = 2;
+	m_borderSize = 1;
 	m_bMouseOverChevron = false;
 	m_bMouseDownOnChevron = false;
 	m_bMouseDownOnClose = false;
@@ -17,6 +19,7 @@ CDittoWindow::CDittoWindow(void)
 	m_bMouseOverMinimize = false;
 	m_bMouseDownOnMaximize = false;
 	m_bMouseOverMaximize = false;
+	m_bTrackingNcLeave = false;
 	m_bDrawClose = true;
 	m_bDrawChevron = true;
 	m_bDrawMaximize = true;
@@ -26,10 +29,10 @@ CDittoWindow::CDittoWindow(void)
 	m_crChevronBT.SetRectEmpty();
 	m_crMaximizeBT.SetRectEmpty();
 	m_crMinimizeBT.SetRectEmpty();
-	m_CaptionColorLeft = RGB(255, 255, 255);
-	m_CaptionColorRight = RGB(204, 204, 204);
-	m_CaptionTextColor = RGB(191, 191, 191);
-	m_border = RGB(204, 204, 204);
+	m_CaptionColorLeft = RGB(243, 243, 243);
+	m_CaptionColorRight = RGB(243, 243, 243);
+	m_CaptionTextColor = RGB(26, 26, 26);
+	m_border = RGB(214, 214, 214);
 	m_sendWMClose = true;
 	m_customWindowTitle = _T("");
 	m_useCustomWindowTitle = false;
@@ -46,17 +49,21 @@ CDittoWindow::~CDittoWindow(void)
 void CDittoWindow::DoCreate(CWnd *pWnd)
 {
 	m_dpi.SetHwnd(pWnd->m_hWnd);
-	
+	m_borderSize = max(1, m_dpi.Scale(1));
 
-	m_VertFont.CreateFont(-m_dpi.Scale(19), 0, -900, 0, 400, FALSE, FALSE, 0, DEFAULT_CHARSET,
-							OUT_DEFAULT_PRECIS,	CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY, 
-							DEFAULT_PITCH|FF_SWISS, _T("Segoe UI"));
+	LPCTSTR fontName = Win11Style::GetCaptionFontName();
 
-	m_HorFont.CreateFont(-m_dpi.Scale(19), 0, 0, 0, 500, FALSE, FALSE, 0, DEFAULT_CHARSET,
-						OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,DEFAULT_QUALITY,
-						DEFAULT_PITCH|FF_SWISS, _T("Segoe UI"));
+	m_VertFont.CreateFont(-m_dpi.Scale(m_captionFontSize), 0, -900, 0, FW_MEDIUM, FALSE, FALSE, 0, DEFAULT_CHARSET,
+							OUT_DEFAULT_PRECIS,	CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, 
+							DEFAULT_PITCH|FF_SWISS, fontName);
+
+	m_HorFont.CreateFont(-m_dpi.Scale(m_captionFontSize), 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, 0, DEFAULT_CHARSET,
+						OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,CLEARTYPE_QUALITY,
+						DEFAULT_PITCH|FF_SWISS, fontName);
 
 	SetTitleTextHeight(pWnd);
+
+	Win11Style::ApplyWindowFrame(pWnd->GetSafeHwnd(), CGetSetOptions::m_Theme.IsDark(), m_border, CGetSetOptions::m_Theme.UseWin11Style());
 	
 	m_closeButton.LoadStdImageDPI(m_dpi.GetDPI(), Close_Black_16_16, Close_Black_20_20, Close_Black_24_24, Close_Black_28, Close_Black_32_32, _T("PNG"), close_36, close_40, close_44, close_48, close_52, close_56);
 	m_chevronRightButton.LoadStdImageDPI(m_dpi.GetDPI(), ChevronRight_Black_16_16, ChevronRight_Black_20_20, ChevronRight_Black_24_24, ChevronRight_Black_28, ChevronRight_Black_32_32, _T("PNG"), ChevronRight_Black_36, ChevronRight_Black_40, ChevronRight_Black_44, ChevronRight_Black_48, ChevronRight_Black_52, ChevronRight_Black_56);
@@ -115,37 +122,39 @@ UINT CDittoWindow::DoNcHitTest(CWnd *pWnd, CPoint point)
 		return HTBORDER;;
 	}
 
+	int resizeGrip = max(m_dpi.Scale(5), m_borderSize * 4);
 	if(m_bMinimized == false)
 	{
-		if ((point.y < crWindow.top + m_borderSize * 4) &&
-			(point.x < crWindow.left + m_borderSize * 4))
+		if ((point.y < crWindow.top + resizeGrip) &&
+			(point.x < crWindow.left + resizeGrip))
 			return HTTOPLEFT;
-		else if ((point.y < crWindow.top + m_borderSize * 4) &&
-			(point.x > crWindow.right - m_borderSize * 4))
+		else if ((point.y < crWindow.top + resizeGrip) &&
+			(point.x > crWindow.right - resizeGrip))
 			return HTTOPRIGHT;
-		else if ((point.y > crWindow.bottom - m_borderSize * 4) &&
-			(point.x > crWindow.right - m_borderSize * 4))
+		else if ((point.y > crWindow.bottom - resizeGrip) &&
+			(point.x > crWindow.right - resizeGrip))
 			return HTBOTTOMRIGHT;
-		else if ((point.y > crWindow.bottom - m_borderSize * 4) &&
-			(point.x < crWindow.left + m_borderSize * 4))
+		else if ((point.y > crWindow.bottom - resizeGrip) &&
+			(point.x < crWindow.left + resizeGrip))
 			return HTBOTTOMLEFT;
 	}
 
+	int edgeGrip = max(m_dpi.Scale(3), m_borderSize * 2);
 	if((((m_captionPosition == CAPTION_TOP) || (m_captionPosition == CAPTION_BOTTOM)) &&
 		(m_bMinimized)) == false)
 	{
-		if (point.y < crWindow.top + m_borderSize * 2)
+		if (point.y < crWindow.top + edgeGrip)
 			return HTTOP;
-		if (point.y > crWindow.bottom - m_borderSize * 2)
+		if (point.y > crWindow.bottom - edgeGrip)
 			return HTBOTTOM;
 	}
 
 	if((((m_captionPosition == CAPTION_LEFT) || (m_captionPosition == CAPTION_RIGHT)) &&
 		(m_bMinimized)) == false)
 	{
-		if (point.x > crWindow.right - m_borderSize * 2)
+		if (point.x > crWindow.right - edgeGrip)
 			return HTRIGHT;
-		if (point.x < crWindow.left + m_borderSize * 2)
+		if (point.x < crWindow.left + edgeGrip)
 			return HTLEFT;
 	}
 
@@ -239,185 +248,145 @@ void CDittoWindow::DoNcPaint(CWnd *pWnd)
 
 	CRect rcFrame;
 	pWnd->GetWindowRect(rcFrame);
-	pWnd->ScreenToClient(rcFrame);
+	int lWidth = rcFrame.Width();
+	int lHeight = rcFrame.Height();
 
-	CRect rc;
-	pWnd->GetClientRect(rc);
-	pWnd->ClientToScreen(rc);
+	if (lWidth <= 0 || lHeight <= 0)
+		return;
 
-	long lWidth = rcFrame.Width();
+	bool useWin11 = CGetSetOptions::m_Theme.UseWin11Style();
+	int border = m_borderSize;
 
-	// Draw the window border
-	CRect rcBorder(0, 0, lWidth, rcFrame.Height());
-
-	int border = m_dpi.Scale(2);
-	int widthHeight = m_dpi.Scale(16);
-
+	// Draw crisp outer border
+	CRect rcBorder(0, 0, lWidth, lHeight);
 	for (int x = 0; x < border; x++)
 	{
 		dc.Draw3dRect(rcBorder, m_border, m_border);
 		rcBorder.DeflateRect(1, 1, 1, 1);
 	}
 
-	int iconArea = 0;
+	m_crCloseBT.SetRectEmpty();
+	m_crChevronBT.SetRectEmpty();
+	m_crMaximizeBT.SetRectEmpty();
+	m_crMinimizeBT.SetRectEmpty();
+
 	int index = 0;
-	int closeIndex = 0;
-	int chevronIndex = 0;
-	int minIndex = 0;
-	int maxIndex = 0;
+	int closeIndex = -1;
+	int chevronIndex = -1;
+	int minIndex = -1;
+	int maxIndex = -1;
 
 	if (m_bDrawClose)
-	{
-		iconArea += m_dpi.Scale(32);
 		closeIndex = index++;
-	}
 	if (m_bDrawChevron)
-	{
-		iconArea += m_dpi.Scale(32);
 		chevronIndex = index++;
-	}
 	if (m_bDrawMaximize)
-	{
-		iconArea += m_dpi.Scale(32);
 		maxIndex = index++;
-	}
 	if (m_bDrawMinimize)
-	{
-		iconArea += m_dpi.Scale(32);
 		minIndex = index++;
-	}
-	
-	CRect leftRect;
-	CRect rightRect;
-	CRect textRect;	
 
-	BOOL bVertical = FALSE;
-	if(m_captionPosition == CAPTION_RIGHT)
+	int captionThickness = max(1, m_captionBorderWidth - border);
+	BOOL bVertical = (m_captionPosition == CAPTION_LEFT || m_captionPosition == CAPTION_RIGHT);
+
+	CRect captionRect;
+	CRect dividerRect;
+	CRect textRect;
+
+	int btnPad = m_dpi.Scale(3);
+	int btnStepH = m_dpi.Scale(34);
+	int btnStepV = m_dpi.Scale(28);
+	int btnSizeH = m_dpi.Scale(30);
+	int btnSizeV = m_dpi.Scale(24);
+
+	if (m_captionPosition == CAPTION_RIGHT)
 	{
-		rightRect.SetRect(rcBorder.right - (m_captionBorderWidth - border), rcBorder.top, rcBorder.right, rcBorder.top + IndexToPos(index, false));
-		leftRect.SetRect(rcBorder.right - (m_captionBorderWidth - border), rcBorder.top + IndexToPos(index, false), rcBorder.right, rcBorder.bottom);
-		
-		textRect.SetRect(rcBorder.right, rightRect.bottom + m_dpi.Scale(10), rcBorder.right - m_captionBorderWidth, rcBorder.bottom - m_dpi.Scale(1));
+		captionRect.SetRect(rcBorder.right - captionThickness, rcBorder.top, rcBorder.right, rcBorder.bottom);
+		dividerRect.SetRect(captionRect.left, captionRect.top, captionRect.left + m_dpi.Scale(1), captionRect.bottom);
 
-		int left = rightRect.left;
-		int right = rightRect.right;
+		int btnLeft = captionRect.left + btnPad;
+		int btnRight = captionRect.right - btnPad;
+		int topBase = captionRect.top + m_dpi.Scale(4);
 
-		int top = IndexToPos(closeIndex, false);
-		m_crCloseBT.SetRect(left, top, right, top+ widthHeight);
+		if (closeIndex >= 0) m_crCloseBT.SetRect(btnLeft, topBase + closeIndex * btnStepV, btnRight, topBase + closeIndex * btnStepV + btnSizeV);
+		if (chevronIndex >= 0) m_crChevronBT.SetRect(btnLeft, topBase + chevronIndex * btnStepV, btnRight, topBase + chevronIndex * btnStepV + btnSizeV);
+		if (maxIndex >= 0) m_crMaximizeBT.SetRect(btnLeft, topBase + maxIndex * btnStepV, btnRight, topBase + maxIndex * btnStepV + btnSizeV);
+		if (minIndex >= 0) m_crMinimizeBT.SetRect(btnLeft, topBase + minIndex * btnStepV, btnRight, topBase + minIndex * btnStepV + btnSizeV);
 
-		top = IndexToPos(chevronIndex, false);
-		m_crChevronBT.SetRect(left, top, right, top + widthHeight);
-
-		top = IndexToPos(maxIndex, false);
-		m_crMaximizeBT.SetRect(left, top, right, top + widthHeight);
-
-		top = IndexToPos(minIndex, false);
-		m_crMinimizeBT.SetRect(left, top, right, top + widthHeight);
-
-
-		m_crWindowIconBT.SetRect(rcBorder.right - m_dpi.Scale(24), rcBorder.bottom - m_dpi.Scale(28), rcBorder.right - m_dpi.Scale(2), rcBorder.bottom);
-
-		bVertical = TRUE;
+		int textTop = topBase + index * btnStepV + m_dpi.Scale(10);
+		textRect.SetRect(captionRect.right, textTop, captionRect.left, captionRect.bottom - m_dpi.Scale(8));
+		m_crWindowIconBT.SetRect(captionRect.left, captionRect.bottom - m_dpi.Scale(28), captionRect.right, captionRect.bottom);
 	}
-	if (m_captionPosition == CAPTION_LEFT)
+	else if (m_captionPosition == CAPTION_LEFT)
 	{
-		rightRect.SetRect(rcBorder.left, rcBorder.top, rcBorder.left + m_captionBorderWidth - border, rcBorder.top + IndexToPos(index, false));
-		leftRect.SetRect(rcBorder.left, rcBorder.top + IndexToPos(index, false), rcBorder.left + m_captionBorderWidth - border, rcBorder.bottom);
+		captionRect.SetRect(rcBorder.left, rcBorder.top, rcBorder.left + captionThickness, rcBorder.bottom);
+		dividerRect.SetRect(captionRect.right - m_dpi.Scale(1), captionRect.top, captionRect.right, captionRect.bottom);
 
-		textRect.SetRect(rcBorder.left + m_captionBorderWidth - m_dpi.Scale(0), rightRect.bottom + m_dpi.Scale(10), rcBorder.left - m_dpi.Scale(5), rcBorder.bottom - m_dpi.Scale(1));
+		int btnLeft = captionRect.left + btnPad;
+		int btnRight = captionRect.right - btnPad;
+		int topBase = captionRect.top + m_dpi.Scale(4);
 
-		int left = rightRect.left;
-		int right = rightRect.right;
+		if (closeIndex >= 0) m_crCloseBT.SetRect(btnLeft, topBase + closeIndex * btnStepV, btnRight, topBase + closeIndex * btnStepV + btnSizeV);
+		if (chevronIndex >= 0) m_crChevronBT.SetRect(btnLeft, topBase + chevronIndex * btnStepV, btnRight, topBase + chevronIndex * btnStepV + btnSizeV);
+		if (maxIndex >= 0) m_crMaximizeBT.SetRect(btnLeft, topBase + maxIndex * btnStepV, btnRight, topBase + maxIndex * btnStepV + btnSizeV);
+		if (minIndex >= 0) m_crMinimizeBT.SetRect(btnLeft, topBase + minIndex * btnStepV, btnRight, topBase + minIndex * btnStepV + btnSizeV);
 
-		int top = IndexToPos(closeIndex, false);
-		m_crCloseBT.SetRect(left, top, right, top + widthHeight);
-
-		top = IndexToPos(chevronIndex, false);
-		m_crChevronBT.SetRect(left, top, right, top + widthHeight);
-
-		top = IndexToPos(maxIndex, false);
-		m_crMaximizeBT.SetRect(left, top, right, top + widthHeight);
-
-		top = IndexToPos(minIndex, false);
-		m_crMinimizeBT.SetRect(left, top, right, top + widthHeight);
-
-		m_crWindowIconBT.SetRect(rcBorder.left + m_dpi.Scale(0), rcBorder.bottom - m_dpi.Scale(28), rcBorder.left + m_dpi.Scale(25), rcBorder.bottom);
-
-		bVertical = TRUE;
+		int textTop = topBase + index * btnStepV + m_dpi.Scale(10);
+		textRect.SetRect(captionRect.right, textTop, captionRect.left, captionRect.bottom - m_dpi.Scale(8));
+		m_crWindowIconBT.SetRect(captionRect.left, captionRect.bottom - m_dpi.Scale(28), captionRect.right, captionRect.bottom);
 	}
-	if (m_captionPosition == CAPTION_TOP)
+	else if (m_captionPosition == CAPTION_TOP)
 	{
-		leftRect.SetRect(rcBorder.left, rcBorder.top, rcBorder.right - IndexToPos(index-1, true)- m_dpi.Scale(8), m_captionBorderWidth);
-		rightRect.SetRect(leftRect.right, rcBorder.top, rcBorder.right, m_captionBorderWidth);
+		captionRect.SetRect(rcBorder.left, rcBorder.top, rcBorder.right, rcBorder.top + captionThickness);
+		dividerRect.SetRect(captionRect.left, captionRect.bottom - m_dpi.Scale(1), captionRect.right, captionRect.bottom);
 
-		textRect.SetRect(leftRect.right, leftRect.top, leftRect.right, leftRect.bottom);
+		int btnTop = captionRect.top + btnPad;
+		int btnBottom = captionRect.bottom - btnPad;
+		int rightBase = captionRect.right - m_dpi.Scale(4);
 
-		int top = rightRect.top;
-		int bottom = rightRect.bottom;
+		if (closeIndex >= 0) m_crCloseBT.SetRect(rightBase - (closeIndex + 1) * btnStepH + (btnStepH - btnSizeH), btnTop, rightBase - closeIndex * btnStepH, btnBottom);
+		if (chevronIndex >= 0) m_crChevronBT.SetRect(rightBase - (chevronIndex + 1) * btnStepH + (btnStepH - btnSizeH), btnTop, rightBase - chevronIndex * btnStepH, btnBottom);
+		if (maxIndex >= 0) m_crMaximizeBT.SetRect(rightBase - (maxIndex + 1) * btnStepH + (btnStepH - btnSizeH), btnTop, rightBase - maxIndex * btnStepH, btnBottom);
+		if (minIndex >= 0) m_crMinimizeBT.SetRect(rightBase - (minIndex + 1) * btnStepH + (btnStepH - btnSizeH), btnTop, rightBase - minIndex * btnStepH, btnBottom);
 
-		int left = rcBorder.right - IndexToPos(closeIndex, true);
-		m_crCloseBT.SetRect(left, top, left + widthHeight, bottom);
-
-		left = rcBorder.right - IndexToPos(chevronIndex, true);
-		m_crChevronBT.SetRect(left, top, left + widthHeight, bottom);
-		
-		left = rcBorder.right - IndexToPos(maxIndex, true);
-		m_crMaximizeBT.SetRect(left, top, left + widthHeight, bottom);
-		
-		left = rcBorder.right - IndexToPos(minIndex, true);
-		m_crMinimizeBT.SetRect(left, top, left + widthHeight, bottom);
-				left = rcBorder.left + m_dpi.Scale(10);
-		m_crWindowIconBT.SetRect(left, top, left + m_dpi.Scale(24), bottom);
-		
-		bVertical = FALSE;
+		int buttonsLeft = rightBase - index * btnStepH - m_dpi.Scale(8);
+		textRect.SetRect(captionRect.left + m_dpi.Scale(12), captionRect.top, buttonsLeft, captionRect.bottom - m_dpi.Scale(1));
+		m_crWindowIconBT.SetRect(captionRect.left + m_dpi.Scale(10), captionRect.top, captionRect.left + m_dpi.Scale(34), captionRect.bottom);
 	}
-	if (m_captionPosition == CAPTION_BOTTOM)
+	else if (m_captionPosition == CAPTION_BOTTOM)
 	{
-		leftRect.SetRect(rcBorder.left, rcBorder.bottom- m_captionBorderWidth - border, rcBorder.right - IndexToPos(index - 1, true) - m_dpi.Scale(8), rcBorder.bottom);
-		rightRect.SetRect(leftRect.right, rcBorder.bottom - m_captionBorderWidth - border, rcBorder.right, rcBorder.bottom);
+		captionRect.SetRect(rcBorder.left, rcBorder.bottom - captionThickness, rcBorder.right, rcBorder.bottom);
+		dividerRect.SetRect(captionRect.left, captionRect.top, captionRect.right, captionRect.top + m_dpi.Scale(1));
 
-		textRect.SetRect(leftRect.right, leftRect.top, leftRect.right, leftRect.bottom);
+		int btnTop = captionRect.top + btnPad;
+		int btnBottom = captionRect.bottom - btnPad;
+		int rightBase = captionRect.right - m_dpi.Scale(4);
 
-		int top = rightRect.top;
-		int bottom = rightRect.bottom;
+		if (closeIndex >= 0) m_crCloseBT.SetRect(rightBase - (closeIndex + 1) * btnStepH + (btnStepH - btnSizeH), btnTop, rightBase - closeIndex * btnStepH, btnBottom);
+		if (chevronIndex >= 0) m_crChevronBT.SetRect(rightBase - (chevronIndex + 1) * btnStepH + (btnStepH - btnSizeH), btnTop, rightBase - chevronIndex * btnStepH, btnBottom);
+		if (maxIndex >= 0) m_crMaximizeBT.SetRect(rightBase - (maxIndex + 1) * btnStepH + (btnStepH - btnSizeH), btnTop, rightBase - maxIndex * btnStepH, btnBottom);
+		if (minIndex >= 0) m_crMinimizeBT.SetRect(rightBase - (minIndex + 1) * btnStepH + (btnStepH - btnSizeH), btnTop, rightBase - minIndex * btnStepH, btnBottom);
 
-		int left = rcBorder.right - IndexToPos(closeIndex, true);
-		m_crCloseBT.SetRect(left, top, left + widthHeight, bottom);
-
-		left = rcBorder.right - IndexToPos(chevronIndex, true);
-		m_crChevronBT.SetRect(left, top, left+ widthHeight, bottom);
-
-		left = rcBorder.right - IndexToPos(maxIndex, true);
-		m_crMaximizeBT.SetRect(left, top, left + widthHeight, bottom);
-
-		left = rcBorder.right - IndexToPos(minIndex, true);
-		m_crMinimizeBT.SetRect(left, top, left + widthHeight, bottom);
-
-		left = rcBorder.left + m_dpi.Scale(10);
-		m_crWindowIconBT.SetRect(left, top, left + m_dpi.Scale(24), bottom);
-
-		bVertical = FALSE;
+		int buttonsLeft = rightBase - index * btnStepH - m_dpi.Scale(8);
+		textRect.SetRect(captionRect.left + m_dpi.Scale(12), captionRect.top + m_dpi.Scale(1), buttonsLeft, captionRect.bottom);
+		m_crWindowIconBT.SetRect(captionRect.left + m_dpi.Scale(10), captionRect.top, captionRect.left + m_dpi.Scale(34), captionRect.bottom);
 	}
 
+	// Fill seamless unified caption background
+	if (useWin11)
+	{
+		dc.FillSolidRect(captionRect, m_CaptionColorLeft);
+		dc.FillSolidRect(dividerRect, CGetSetOptions::m_Theme.DividerColor());
+	}
+	else
+	{
+		dc.FillSolidRect(captionRect, m_CaptionColorLeft);
+	}
 
-	HBRUSH leftColor = CreateSolidBrush(m_CaptionColorLeft);
-	HBRUSH rightColor = CreateSolidBrush(m_CaptionColorRight);	
-
-	::FillRect(dc, &leftRect, leftColor);
-	::FillRect(dc, &rightRect, rightColor);
-
-	DeleteObject(leftColor);
-	DeleteObject(rightColor);
-
-
+	// Draw caption title text
 	int nOldBKMode = dc.SetBkMode(TRANSPARENT);
 	COLORREF oldColor = dc.SetTextColor(m_CaptionTextColor);
 
-	CFont *pOldFont = NULL;
-	if (bVertical)
-		pOldFont = dc.SelectObject(&m_VertFont);
-	else
-		pOldFont = dc.SelectObject(&m_HorFont);
+	CFont *pOldFont = bVertical ? dc.SelectObject(&m_VertFont) : dc.SelectObject(&m_HorFont);
 
 	CString csText = m_customWindowTitle;
 	if (m_useCustomWindowTitle == false)
@@ -425,32 +394,33 @@ void CDittoWindow::DoNcPaint(CWnd *pWnd)
 		pWnd->GetWindowText(csText);
 	}
 
-	int flags = DT_SINGLELINE;
-	if (bVertical == false)
+	if (!bVertical)
 	{
-		CRect size(0, 0, 0, 0);
-		dc.DrawText(csText, size, DT_CALCRECT);
-		textRect.left = textRect.right - size.Width() - m_dpi.Scale(10);
-
-		flags |= DT_VCENTER;
+		if (useWin11 && !csText.IsEmpty())
+		{
+			// Draw a subtle accent status indicator pill before the title on horizontal captions
+			int dotSize = m_dpi.Scale(6);
+			int dotX = textRect.left;
+			int dotY = textRect.top + (textRect.Height() - dotSize) / 2;
+			COLORREF dotColor = theApp.GetConnectCV() ? CGetSetOptions::m_Theme.AccentColor() : CGetSetOptions::m_Theme.BorderNotConnected();
+			Gdiplus::Graphics g(dc.GetSafeHdc());
+			g.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
+			Gdiplus::SolidBrush dotBrush(Gdiplus::Color(255, GetRValue(dotColor), GetGValue(dotColor), GetBValue(dotColor)));
+			g.FillEllipse(&dotBrush, static_cast<float>(dotX), static_cast<float>(dotY), static_cast<float>(dotSize), static_cast<float>(dotSize));
+			textRect.left += dotSize + m_dpi.Scale(8);
+		}
+		dc.DrawText(csText, textRect, DT_SINGLELINE | DT_VCENTER | DT_LEFT | DT_END_ELLIPSIS | DT_NOPREFIX);
 	}
 	else
 	{
-		CRect size(0, 0, 0, 0);
-		dc.DrawText(csText, size, DT_CALCRECT| DT_SINGLELINE);
-
-		int rectWidth = textRect.left - textRect.right;
-		int offset = rectWidth / 2 - m_titleTextHeight / 2;
-		//textRect.right += 30;
-		//I don't understand where the 4 is coming from but it's always 4 pixals from the right so adjust for this
-		textRect.left -= (offset - m_dpi.Scale(4));		
-
-		int k = 0;
+		int rectWidth = captionRect.Width();
+		int centerOffset = (rectWidth - m_titleTextHeight) / 2;
+		CRect vRect(captionRect.right - centerOffset, textRect.top, captionRect.left, textRect.bottom);
+		dc.DrawText(csText, vRect, DT_SINGLELINE | DT_NOPREFIX);
 	}
 
-	dc.DrawText(csText, textRect, flags);
-
 	dc.SelectObject(pOldFont);
+	dc.SetTextColor(oldColor);
 	dc.SetBkMode(nOldBKMode);
 
 	DrawWindowIcon(dc, pWnd);
@@ -460,10 +430,67 @@ void CDittoWindow::DoNcPaint(CWnd *pWnd)
 	DrawMinimizeBtn(dc, pWnd);
 }
 
+static void DrawFluentCaptionButton(CWindowDC& dc, CDPI& dpi, const CRect& rc, FluentGlyphType glyph,
+	bool mouseOver, bool mouseDown, bool isClose)
+{
+	if (rc.IsRectEmpty())
+		return;
+
+	Gdiplus::Graphics g(dc.GetSafeHdc());
+	g.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
+
+	float radius = static_cast<float>(dpi.Scale(5));
+	Gdiplus::RectF btnRect(static_cast<float>(rc.left), static_cast<float>(rc.top),
+		static_cast<float>(rc.Width()), static_cast<float>(rc.Height()));
+
+	COLORREF iconColor = CGetSetOptions::m_Theme.CaptionTextColor();
+
+	if (isClose && (mouseOver || mouseDown))
+	{
+		COLORREF bg = CGetSetOptions::m_Theme.CaptionCloseHoverBG();
+		if (mouseDown)
+		{
+			bg = Win11Style::AdjustLuminance(bg, -20);
+		}
+		Win11Style::FillRoundRect(g, btnRect, radius, bg, 255);
+		iconColor = RGB(255, 255, 255);
+	}
+	else if (mouseOver || mouseDown)
+	{
+		COLORREF bg = CGetSetOptions::m_Theme.CaptionButtonHoverBG();
+		if (mouseDown)
+		{
+			bg = CGetSetOptions::m_Theme.IsDark()
+				? Win11Style::AdjustLuminance(bg, -12)
+				: Win11Style::AdjustLuminance(bg, -16);
+		}
+		Win11Style::FillRoundRect(g, btnRect, radius, bg, 255);
+	}
+
+	float glyphSize = static_cast<float>(dpi.Scale(13));
+	Gdiplus::RectF glyphRect(
+		btnRect.X + (btnRect.Width - glyphSize) * 0.5f,
+		btnRect.Y + (btnRect.Height - glyphSize) * 0.5f,
+		glyphSize, glyphSize);
+	float stroke = max(1.1f, static_cast<float>(dpi.Scale(12)) / 10.0f);
+	Win11Style::DrawFluentGlyph(g, glyph, glyphRect, iconColor, stroke, 255);
+}
+
 void CDittoWindow::DrawChevronBtn(CWindowDC &dc, CWnd *pWnd)
 {
 	if(m_bDrawChevron == false)
 	{
+		return;
+	}
+
+	if (CGetSetOptions::m_Theme.UseWin11Style())
+	{
+		FluentGlyphType glyph = m_bMinimized ? FluentGlyphType::ChevronLeft : FluentGlyphType::ChevronRight;
+		if (m_captionPosition == CAPTION_LEFT)
+			glyph = m_bMinimized ? FluentGlyphType::ChevronRight : FluentGlyphType::ChevronLeft;
+		else if (m_captionPosition == CAPTION_TOP)
+			glyph = m_bMinimized ? FluentGlyphType::ChevronDown : FluentGlyphType::Minimize;
+		DrawFluentCaptionButton(dc, m_dpi, m_crChevronBT, glyph, m_bMouseOverChevron, m_bMouseDownOnChevron, false);
 		return;
 	}
 		
@@ -488,6 +515,12 @@ void CDittoWindow::DrawCloseBtn(CWindowDC &dc, CWnd *pWnd)
 	{
 		return;
 	}
+
+	if (CGetSetOptions::m_Theme.UseWin11Style())
+	{
+		DrawFluentCaptionButton(dc, m_dpi, m_crCloseBT, FluentGlyphType::Close, m_bMouseOverClose, m_bMouseDownOnClose, true);
+		return;
+	}
 	
 	m_closeButton.Draw(&dc, m_dpi, pWnd, m_crCloseBT, m_bMouseOverClose, m_bMouseDownOnClose);
 }
@@ -499,6 +532,12 @@ void CDittoWindow::DrawMinimizeBtn(CWindowDC &dc, CWnd *pWnd)
 		return;
 	}
 
+	if (CGetSetOptions::m_Theme.UseWin11Style())
+	{
+		DrawFluentCaptionButton(dc, m_dpi, m_crMinimizeBT, FluentGlyphType::Minimize, m_bMouseOverMinimize, m_bMouseDownOnMinimize, false);
+		return;
+	}
+
 	m_minimizeButton.Draw(&dc, m_dpi, pWnd, m_crMinimizeBT, m_bMouseOverMinimize, m_bMouseDownOnMinimize);
 }
 
@@ -506,6 +545,13 @@ void CDittoWindow::DrawMaximizeBtn(CWindowDC &dc, CWnd *pWnd)
 {
 	if(m_bDrawMaximize == false)
 	{
+		return;
+	}
+
+	if (CGetSetOptions::m_Theme.UseWin11Style())
+	{
+		FluentGlyphType glyph = (pWnd && (pWnd->GetStyle() & WS_MAXIMIZE)) ? FluentGlyphType::Restore : FluentGlyphType::Maximize;
+		DrawFluentCaptionButton(dc, m_dpi, m_crMaximizeBT, glyph, m_bMouseOverMaximize, m_bMouseDownOnMaximize, false);
 		return;
 	}
 
@@ -524,35 +570,13 @@ int CDittoWindow::DoNcLButtonDown(CWnd *pWnd, UINT nHitTest, CPoint point)
 	}
 
 	int buttonPressed = 0;
-	//ReleaseCapture();
-	CPoint clPoint(point);
-	pWnd->ScreenToClient(&clPoint);
-
-	if (m_captionPosition == CAPTION_LEFT)
-	{
-		clPoint.x += m_captionBorderWidth;
-	}
-	else
-	{
-		clPoint.x += m_borderSize;
-	}
-
-	if (m_captionPosition == CAPTION_TOP)
-	{
-		clPoint.y += m_captionBorderWidth;
-	}
-	else
-	{
-		clPoint.y += m_borderSize;
-	}	
+	CRect crWindow;
+	pWnd->GetWindowRect(crWindow);
+	CPoint clPoint(point.x - crWindow.left, point.y - crWindow.top);
 
 	if(m_crCloseBT.PtInRect(clPoint))
 	{
 		m_bMouseDownOnClose = true;
-		//InvalidateRect(pWnd->m_hWnd, m_crCloseBT, TRUE);
-		//pWnd->InvalidateRect(m_crCloseBT);
-		//pWnd->UpdateWindow();
-		//DoNcPaint(pWnd);
 		RedrawWindow(pWnd->m_hWnd, NULL, NULL, RDW_FRAME | RDW_INVALIDATE);
 		buttonPressed = BUTTON_CLOSE;
 	}
@@ -573,10 +597,6 @@ int CDittoWindow::DoNcLButtonDown(CWnd *pWnd, UINT nHitTest, CPoint point)
 		m_bMouseDownOnMaximize = true;
 		RedrawWindow(pWnd->m_hWnd, NULL, NULL, RDW_FRAME | RDW_INVALIDATE);
 		buttonPressed = BUTTON_MAXIMIZE;
-	}
-	else if(m_bMinimized)
-	{
-		//MinMaxWindow(FORCE_MAX);
 	}
 
 	return buttonPressed;
@@ -656,53 +676,54 @@ long CDittoWindow::DoNcLButtonUp(CWnd *pWnd, UINT nHitTest, CPoint point)
 
 void CDittoWindow::DoNcMouseMove(CWnd *pWnd, UINT nHitTest, CPoint point) 
 {
-	return;
+	if (!pWnd || !pWnd->GetSafeHwnd())
+		return;
+
+	if (!m_bTrackingNcLeave)
+	{
+		TRACKMOUSEEVENT tme = {};
+		tme.cbSize = sizeof(tme);
+		tme.dwFlags = TME_LEAVE | TME_NONCLIENT;
+		tme.hwndTrack = pWnd->m_hWnd;
+		::TrackMouseEvent(&tme);
+		m_bTrackingNcLeave = true;
+	}
+
 	CRect crWindow;
 	pWnd->GetWindowRect(crWindow);
-
 	CPoint localPoint(point.x - crWindow.left, point.y - crWindow.top);
 
-	if(m_crCloseBT.PtInRect(localPoint))
-	{
-		m_bMouseOverClose = true;
-		RedrawWindow(pWnd->m_hWnd, NULL, NULL, RDW_FRAME | RDW_INVALIDATE);
-	}
-	else if(m_bMouseOverClose)
-	{
-		m_bMouseOverClose = false;
-		RedrawWindow(pWnd->m_hWnd, NULL, NULL, RDW_FRAME | RDW_INVALIDATE);
-	}
+	bool needRedraw = false;
 
-	if(m_crChevronBT.PtInRect(localPoint))
-	{
-		m_bMouseOverChevron = true;
-		RedrawWindow(pWnd->m_hWnd, NULL, NULL, RDW_FRAME | RDW_INVALIDATE);
-	}
-	else if(m_bMouseOverChevron)
-	{
-		m_bMouseOverChevron = false;
-		RedrawWindow(pWnd->m_hWnd, NULL, NULL, RDW_FRAME | RDW_INVALIDATE);
-	}
+	bool overClose = m_bDrawClose && m_crCloseBT.PtInRect(localPoint);
+	if (overClose != m_bMouseOverClose) { m_bMouseOverClose = overClose; needRedraw = true; }
 
-	if(m_crMinimizeBT.PtInRect(localPoint))
-	{
-		m_bMouseOverMinimize = true;
-		RedrawWindow(pWnd->m_hWnd, NULL, NULL, RDW_FRAME | RDW_INVALIDATE);
-	}
-	else if(m_bMouseOverMinimize)
-	{
-		m_bMouseOverMinimize = false;
-		RedrawWindow(pWnd->m_hWnd, NULL, NULL, RDW_FRAME | RDW_INVALIDATE);
-	}
+	bool overChevron = m_bDrawChevron && m_crChevronBT.PtInRect(localPoint);
+	if (overChevron != m_bMouseOverChevron) { m_bMouseOverChevron = overChevron; needRedraw = true; }
 
-	if(m_crMaximizeBT.PtInRect(localPoint))
+	bool overMin = m_bDrawMinimize && m_crMinimizeBT.PtInRect(localPoint);
+	if (overMin != m_bMouseOverMinimize) { m_bMouseOverMinimize = overMin; needRedraw = true; }
+
+	bool overMax = m_bDrawMaximize && m_crMaximizeBT.PtInRect(localPoint);
+	if (overMax != m_bMouseOverMaximize) { m_bMouseOverMaximize = overMax; needRedraw = true; }
+
+	if (needRedraw)
 	{
-		m_bMouseOverMaximize = true;
 		RedrawWindow(pWnd->m_hWnd, NULL, NULL, RDW_FRAME | RDW_INVALIDATE);
 	}
-	else if(m_bMouseOverMaximize)
+}
+
+void CDittoWindow::DoNcMouseLeave(CWnd *pWnd)
+{
+	m_bTrackingNcLeave = false;
+	bool needRedraw = m_bMouseOverClose || m_bMouseOverChevron || m_bMouseOverMinimize || m_bMouseOverMaximize;
+	m_bMouseOverClose = false;
+	m_bMouseOverChevron = false;
+	m_bMouseOverMinimize = false;
+	m_bMouseOverMaximize = false;
+
+	if (needRedraw && pWnd && pWnd->GetSafeHwnd())
 	{
-		m_bMouseOverMaximize = false;
 		RedrawWindow(pWnd->m_hWnd, NULL, NULL, RDW_FRAME | RDW_INVALIDATE);
 	}
 }
@@ -716,22 +737,26 @@ void CDittoWindow::SetCaptionOn(CWnd *pWnd, int nPos, bool bOnstartup, int capti
 {
 	m_captionFontSize = captionFontSize;
 
+	LPCTSTR fontName = Win11Style::GetCaptionFontName();
+
 	m_VertFont.DeleteObject();
-	m_VertFont.CreateFont(-m_dpi.Scale(captionFontSize), 0, -900, 0, 400, FALSE, FALSE, 0, DEFAULT_CHARSET,
-		OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY,
-		DEFAULT_PITCH | FF_SWISS, _T("Segoe UI"));
+	m_VertFont.CreateFont(-m_dpi.Scale(captionFontSize), 0, -900, 0, FW_MEDIUM, FALSE, FALSE, 0, DEFAULT_CHARSET,
+		OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
+		DEFAULT_PITCH | FF_SWISS, fontName);
 
 	m_HorFont.DeleteObject();
-	m_HorFont.CreateFont(-m_dpi.Scale(captionFontSize), 0, 0, 0, 500, FALSE, FALSE, 0, DEFAULT_CHARSET,
-		OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY,
-		DEFAULT_PITCH | FF_SWISS, _T("Segoe UI"));
+	m_HorFont.CreateFont(-m_dpi.Scale(captionFontSize), 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, 0, DEFAULT_CHARSET,
+		OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
+		DEFAULT_PITCH | FF_SWISS, fontName);
 
 	SetTitleTextHeight(pWnd);
 
 	m_captionPosition = nPos;
 
 	int oldWidth = m_captionBorderWidth;
-	m_captionBorderWidth = m_dpi.Scale(captionSize);	
+	m_captionBorderWidth = m_dpi.Scale(captionSize);
+
+	Win11Style::ApplyWindowFrame(pWnd->GetSafeHwnd(), CGetSetOptions::m_Theme.IsDark(), m_border, CGetSetOptions::m_Theme.UseWin11Style());
 		
 	if(!bOnstartup)
 	{
@@ -884,19 +909,21 @@ void CDittoWindow::OnDpiChanged(CWnd *pParent, int dpi)
 {
 	m_dpi.Update(dpi);
 
-	m_captionBorderWidth = m_dpi.Scale(25);
-	m_borderSize = m_dpi.Scale(2);
+	m_captionBorderWidth = m_dpi.Scale(CGetSetOptions::m_Theme.GetCaptionSize());
+	m_borderSize = max(1, m_dpi.Scale(1));
+
+	LPCTSTR fontName = Win11Style::GetCaptionFontName();
 
 	m_VertFont.DeleteObject();
 	m_HorFont.DeleteObject();
 
-	m_VertFont.CreateFont(-m_dpi.Scale(m_captionFontSize), 0, -900, 0, 400, FALSE, FALSE, 0, DEFAULT_CHARSET,
-		OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY,
-		DEFAULT_PITCH | FF_SWISS, _T("Segoe UI"));
+	m_VertFont.CreateFont(-m_dpi.Scale(m_captionFontSize), 0, -900, 0, FW_MEDIUM, FALSE, FALSE, 0, DEFAULT_CHARSET,
+		OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
+		DEFAULT_PITCH | FF_SWISS, fontName);
 
-	m_HorFont.CreateFont(-m_dpi.Scale(m_captionFontSize), 0, 0, 0, 500, FALSE, FALSE, 0, DEFAULT_CHARSET,
-		OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY,
-		DEFAULT_PITCH | FF_SWISS, _T("Segoe UI"));
+	m_HorFont.CreateFont(-m_dpi.Scale(m_captionFontSize), 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, 0, DEFAULT_CHARSET,
+		OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
+		DEFAULT_PITCH | FF_SWISS, fontName);
 
 	m_closeButton.Reset();
 	m_closeButton.LoadStdImageDPI(m_dpi.GetDPI(), Close_Black_16_16, Close_Black_20_20, Close_Black_24_24, Close_Black_28, Close_Black_32_32, _T("PNG"), close_36, close_40, close_44, close_48, close_52, close_56);

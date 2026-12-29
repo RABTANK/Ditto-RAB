@@ -2,6 +2,7 @@
 #include "ModernScrollBar.h"
 #include "CP_Main.h"
 #include "QListCtrl.h"
+#include "Win11Style.h"
 #include <gdiplus.h>
 
 #pragma comment(lib, "gdiplus.lib")
@@ -18,10 +19,12 @@ CModernScrollBar::CModernScrollBar()
 	, m_trackColor(RGB(240, 240, 240))
 	, m_thumbColor(RGB(180, 180, 180))
 	, m_thumbHoverColor(RGB(140, 140, 140))
-	, m_scrollBarWidth(8)
+	, m_scrollBarWidth(10)
 	, m_scrollBarHoverWidth(12)
-	, m_cornerRadius(4)
-	, m_minThumbSize(30)
+	, m_cornerRadius(3)
+	, m_minThumbSize(28)
+	, m_topMargin(0)
+	, m_bottomMargin(44)
 	, m_isMouseOver(false)
 	, m_isDragging(false)
 	, m_dragStartPos(0)
@@ -108,46 +111,42 @@ void CModernScrollBar::UpdateScrollBar()
 	CRect parentClientRect;
 	m_pParentWnd->GetClientRect(&parentClientRect);
 
-	// Calculate scrollbar size based on DPI and hover state
+	// Calculate scrollbar hit-target width/height (keep comfortable hit zone while thumb renders slim)
 	int scrollSize = (m_isMouseOver || m_isDragging) ? m_scrollBarHoverWidth : m_scrollBarWidth;
 	if (m_pDPI)
 	{
 		scrollSize = m_pDPI->Scale(scrollSize);
 	}
 
-	// The list control is clipped by a region to hide the native scrollbar.
-	// searchRowStart is 33 (the height reserved for search bar and options button).
-	int searchRowStart = 33;
-	if (m_pDPI)
-		searchRowStart = m_pDPI->Scale(33);
-	
-	int visibleBottom = parentClientRect.bottom - searchRowStart;
+	int visibleTop = listRectInParent.top;
+	int visibleBottom = parentClientRect.bottom - (m_pDPI ? m_pDPI->Scale(m_bottomMargin) : m_bottomMargin);
+	if (visibleBottom < visibleTop)
+		visibleBottom = visibleTop;
 
 	CRect scrollRect;
 	
 	if (m_orientation == ScrollBarOrientation::Vertical)
 	{
-		// Position the scrollbar on the right side
+		// Position the scrollbar flush against the right edge of the client area
 		int rightEdge = parentClientRect.right;
 		if (listRectInParent.right < rightEdge)
 			rightEdge = listRectInParent.right;
 
 		scrollRect.left = rightEdge - scrollSize;
-		scrollRect.top = listRectInParent.top;
+		scrollRect.top = visibleTop;
 		scrollRect.right = rightEdge;
 		scrollRect.bottom = visibleBottom;
 	}
 	else
 	{
-		// Position the scrollbar on the bottom
-		// Leave space for the vertical scrollbar on the right
-		int vertScrollWidth = m_scrollBarHoverWidth;  // Use hover width to ensure no overlap
+		// Position the scrollbar along the bottom edge of the list area
+		int vertScrollWidth = m_scrollBarHoverWidth;
 		if (m_pDPI)
 			vertScrollWidth = m_pDPI->Scale(vertScrollWidth);
 		
 		scrollRect.left = listRectInParent.left;
 		scrollRect.top = visibleBottom - scrollSize;
-		scrollRect.right = parentClientRect.right - vertScrollWidth;  // Stop before vertical scrollbar
+		scrollRect.right = parentClientRect.right - vertScrollWidth;
 		scrollRect.bottom = visibleBottom;
 	}
 
@@ -194,7 +193,11 @@ CRect CModernScrollBar::GetThumbRect()
 	if (si.nMax <= 0 || si.nPage <= 0)
 		return thumbRect;
 
-	int trackSize = (m_orientation == ScrollBarOrientation::Vertical) ? clientRect.Height() : clientRect.Width();
+	int edgePad = m_pDPI ? m_pDPI->Scale(3) : 3;
+	int trackPad = m_pDPI ? m_pDPI->Scale(4) : 4;
+	int trackSize = ((m_orientation == ScrollBarOrientation::Vertical) ? clientRect.Height() : clientRect.Width()) - trackPad * 2;
+	if (trackSize <= 0)
+		return thumbRect;
 	int totalRange = si.nMax - si.nMin + 1;
 	
 	// Calculate thumb size proportionally
@@ -217,26 +220,31 @@ CRect CModernScrollBar::GetThumbRect()
 	if (scrollableRange > 0)
 		scrollRatio = (double)si.nPos / scrollableRange;
 	
-	int thumbPos = (int)(scrollRatio * (trackSize - thumbSize));
+	int thumbPos = trackPad + (int)(scrollRatio * (trackSize - thumbSize));
 	
 	// Clamp to valid range
-	if (thumbPos < 0) thumbPos = 0;
-	if (thumbPos + thumbSize > trackSize)
-		thumbPos = trackSize - thumbSize;
+	if (thumbPos < trackPad) thumbPos = trackPad;
+	if (thumbPos + thumbSize > trackPad + trackSize)
+		thumbPos = trackPad + trackSize - thumbSize;
+
+	// Windows 11 floating capsule thickness: 3px idle, 6px hover/dragging
+	int pillThickness = (m_isMouseOver || m_isDragging) ? 6 : 3;
+	if (m_pDPI)
+		pillThickness = max(2, m_pDPI->Scale(pillThickness));
 
 	if (m_orientation == ScrollBarOrientation::Vertical)
 	{
-		thumbRect.left = -1;
-		thumbRect.right = clientRect.Width();
+		thumbRect.right = clientRect.Width() - edgePad;
+		thumbRect.left = thumbRect.right - pillThickness;
 		thumbRect.top = thumbPos;
 		thumbRect.bottom = thumbPos + thumbSize;
 	}
 	else
 	{
+		thumbRect.bottom = clientRect.Height() - edgePad;
+		thumbRect.top = thumbRect.bottom - pillThickness;
 		thumbRect.left = thumbPos;
 		thumbRect.right = thumbPos + thumbSize;
-		thumbRect.top = -1;
-		thumbRect.bottom = clientRect.Height();
 	}
 
 	return thumbRect;
@@ -304,15 +312,18 @@ void CModernScrollBar::OnPaint()
 	
 	if (!thumbRect.IsRectEmpty())
 	{
-		int radius = m_cornerRadius;
-		if (m_pDPI)
-			radius = m_pDPI->Scale(m_cornerRadius);
+		int pillThickness = (m_orientation == ScrollBarOrientation::Vertical) ? thumbRect.Width() : thumbRect.Height();
+		float radius = pillThickness * 0.5f;
 		
-		// Determine thumb color based on state
-		COLORREF thumbColor = m_isMouseOver || m_isDragging ? m_thumbHoverColor : m_thumbColor;
+		// Determine thumb color and opacity based on state (Windows 11 pill style)
+		COLORREF thumbColor = (m_isMouseOver || m_isDragging) ? m_thumbHoverColor : m_thumbColor;
+		BYTE alpha = (m_isMouseOver || m_isDragging) ? 235 : 185;
 		
-		// Draw the thumb
-		DrawRoundedRect(&memDC, thumbRect, radius, thumbColor);
+		Gdiplus::Graphics g(memDC.GetSafeHdc());
+		g.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
+		Gdiplus::RectF rf(static_cast<float>(thumbRect.left), static_cast<float>(thumbRect.top),
+			static_cast<float>(thumbRect.Width()), static_cast<float>(thumbRect.Height()));
+		Win11Style::FillRoundRect(g, rf, radius, thumbColor, alpha);
 	}
 	
 	// Copy to screen

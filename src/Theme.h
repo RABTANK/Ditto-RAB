@@ -53,6 +53,20 @@ public:
 	COLORREF ScrollBarThumbHover() const { return m_scrollBarThumbHover; }
 	COLORREF ScrollBarTrack() const { return m_scrollBarTrack; }
 
+	// Windows 11 Fluent style extensions
+	bool IsDark() const { return m_isDark; }
+	bool UseWin11Style() const { return m_useWin11Style; }
+	COLORREF AccentColor() const { return m_accentColor; }
+	COLORREF ListBoxHoverBG() const { return m_listBoxHoverBG; }
+	COLORREF ListBoxCardBorder() const { return m_listBoxCardBorder; }
+	COLORREF SubtleTextColor() const { return m_subtleTextColor; }
+	COLORREF DividerColor() const { return m_dividerColor; }
+	COLORREF SearchTextBoxBG() const { return m_searchTextBoxBG; }
+	COLORREF SearchTextBoxBorder() const { return m_searchTextBoxBorder; }
+	COLORREF CaptionButtonHoverBG() const { return m_captionButtonHoverBG; }
+	COLORREF CaptionCloseHoverBG() const { return m_captionCloseHoverBG; }
+	int CornerRadius() const { return m_cornerRadius; }
+
 	CString Notes() const { return m_csNotes; }
 	CString Author() const { return m_csAuthor; }
 	long FileVersion() const { return m_lFileVersion; }
@@ -105,6 +119,20 @@ protected:
 	COLORREF m_scrollBarThumbHover;
 	COLORREF m_scrollBarTrack;
 
+	// Windows 11 Fluent style colors & metrics
+	bool m_isDark;
+	bool m_useWin11Style;
+	COLORREF m_accentColor;
+	COLORREF m_listBoxHoverBG;
+	COLORREF m_listBoxCardBorder;
+	COLORREF m_subtleTextColor;
+	COLORREF m_dividerColor;
+	COLORREF m_searchTextBoxBG;
+	COLORREF m_searchTextBoxBorder;
+	COLORREF m_captionButtonHoverBG;
+	COLORREF m_captionCloseHoverBG;
+	int m_cornerRadius;
+
 	int m_captionSize;
 	int m_captionFontSize;
 
@@ -117,4 +145,8 @@ protected:
 	CString m_lastTheme;
 
 	void LoadDefaults();
+	void LoadWin11DarkDefaults();
+	void DeriveMissingWin11Colors(bool loadedHover, bool loadedCardBorder, bool loadedAccent,
+		bool loadedSubtleText, bool loadedDivider, bool loadedSearchBG, bool loadedSearchBorder,
+		bool loadedCaptionBtnHover, bool loadedScrollThumb, bool loadedScrollThumbHover, bool loadedScrollTrack);
 };

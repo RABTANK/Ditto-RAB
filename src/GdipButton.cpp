@@ -60,6 +60,14 @@ CGdipButton::CGdipButton()
 
 	m_pToolTip = NULL;
 
+	m_fluentGlyph = FluentGlyphType::None;
+	m_useFluentGlyph = false;
+	m_useCustomBk = false;
+	m_customBkColor = 0;
+	m_customIconColor = 0;
+	m_customHoverBgColor = 0;
+	m_useCustomColors = false;
+
 }
 
 CGdipButton::~CGdipButton()
@@ -176,6 +184,49 @@ void CGdipButton::Reset()
 	m_dcStdP.DeleteDC();
 	m_dcStdH.DeleteDC();
 	m_dcBk.DeleteDC();
+}
+
+void CGdipButton::SetFluentGlyph(FluentGlyphType glyph, bool useCustomBk, COLORREF bkColor)
+{
+	m_fluentGlyph = glyph;
+	m_useFluentGlyph = (glyph != FluentGlyphType::None);
+	m_useCustomBk = useCustomBk;
+	m_customBkColor = bkColor;
+	if (m_hWnd && ::IsWindow(m_hWnd))
+	{
+		Invalidate();
+	}
+}
+
+void CGdipButton::SetFluentColors(COLORREF bkColor, COLORREF iconColor, COLORREF hoverBgColor)
+{
+	m_useCustomBk = true;
+	m_useCustomColors = true;
+	m_customBkColor = bkColor;
+	m_customIconColor = iconColor;
+	m_customHoverBgColor = hoverBgColor;
+	if (m_hWnd && ::IsWindow(m_hWnd))
+	{
+		Invalidate();
+	}
+}
+
+void CGdipButton::RefreshTheme()
+{
+	m_bHaveBitmaps = FALSE;
+	m_dcBk.DeleteDC();
+	m_dcStd.DeleteDC();
+	m_dcStdP.DeleteDC();
+	m_dcStdH.DeleteDC();
+	m_dcAlt.DeleteDC();
+	m_dcAltP.DeleteDC();
+	m_dcAltH.DeleteDC();
+	m_dcGS.DeleteDC();
+	m_pCurBtn = NULL;
+	if (m_hWnd && ::IsWindow(m_hWnd))
+	{
+		Invalidate();
+	}
 }
 
 void CGdipButton::Test(CString c)
@@ -526,6 +577,56 @@ BOOL CGdipButton::OnEraseBkgnd(CDC* pDC)
 void CGdipButton::DrawItem(LPDRAWITEMSTRUCT lpDIS) 
 {
 	CDC* pDC = CDC::FromHandle(lpDIS->hDC);
+
+	if (m_useFluentGlyph)
+	{
+		CRect rect;
+		GetClientRect(rect);
+
+		CDC memDC;
+		memDC.CreateCompatibleDC(pDC);
+		CBitmap bmp;
+		bmp.CreateCompatibleBitmap(pDC, rect.Width(), rect.Height());
+		CBitmap* pOldBmp = memDC.SelectObject(&bmp);
+
+		COLORREF bkColor = m_useCustomBk ? m_customBkColor : CGetSetOptions::m_Theme.MainWindowBG();
+		COLORREF iconColor = m_useCustomColors ? m_customIconColor : CGetSetOptions::m_Theme.SubtleTextColor();
+		COLORREF hoverBg = m_useCustomColors ? m_customHoverBgColor : CGetSetOptions::m_Theme.CaptionButtonHoverBG();
+
+		memDC.FillSolidRect(rect, bkColor);
+
+		BOOL bIsPressed = (lpDIS->itemState & ODS_SELECTED);
+		Gdiplus::Graphics g(memDC.GetSafeHdc());
+		g.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
+
+		if (!m_bIsDisabled && (bIsPressed || m_bIsHovering))
+		{
+			COLORREF bg = hoverBg;
+			if (bIsPressed)
+			{
+				bg = CGetSetOptions::m_Theme.IsDark()
+					? Win11Style::AdjustLuminance(bg, -12)
+					: Win11Style::AdjustLuminance(bg, -14);
+			}
+			float pad = 1.0f;
+			Gdiplus::RectF rf(rect.left + pad, rect.top + pad, rect.Width() - pad * 2.0f, rect.Height() - pad * 2.0f);
+			Win11Style::FillRoundRect(g, rf, 5.0f, bg, 255);
+			iconColor = CGetSetOptions::m_Theme.CaptionTextColor();
+		}
+
+		BYTE alpha = m_bIsDisabled ? 110 : 255;
+		float glyphSize = min(rect.Width(), rect.Height()) * 0.62f;
+		Gdiplus::RectF gr(
+			rect.left + (rect.Width() - glyphSize) * 0.5f,
+			rect.top + (rect.Height() - glyphSize) * 0.5f,
+			glyphSize, glyphSize);
+		float stroke = max(1.2f, glyphSize / 11.5f);
+		Win11Style::DrawFluentGlyph(g, m_fluentGlyph, gr, iconColor, stroke, alpha);
+
+		pDC->BitBlt(0, 0, rect.Width(), rect.Height(), &memDC, 0, 0, SRCCOPY);
+		memDC.SelectObject(pOldBmp);
+		return;
+	}
 
 	// handle disabled state
 	if(m_bIsDisabled)
